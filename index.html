@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberline Landing Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one centered column, max 1040px, dark single-theme world lit by copper glows. */
+:root{
+  color-scheme:dark;
+  --bg:#0d0606;
+  --bg-2:#140a09;
+  --panel:rgba(255,140,100,.035);
+  --line:rgba(255,150,110,.14);
+  --line-strong:rgba(255,150,110,.32);
+  --text:#f6ece8;
+  --muted:#a8938c;
+  --accent:#ff7a50;
+  --accent-2:#e85d3a;
+  --glow:rgba(255,110,60,.45);
+  --font:"Lexend",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --maxw:1040px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-weight:300;font-size:14px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 20px}
+section{padding:90px 0;position:relative}
+h1,h2,h3{font-weight:300;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.12}
+h2{font-size:clamp(24px,4vw,34px);line-height:1.2}
+.sub{color:var(--muted);max-width:52ch;margin:14px auto 0;font-size:13.5px}
+.center{text-align:center}
+.grid-bg{background-image:linear-gradient(rgba(255,150,110,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,150,110,.045) 1px,transparent 1px);background-size:56px 56px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:9px;font-size:12.5px;font-weight:400;white-space:nowrap;transition:transform .2s,box-shadow .2s,background .2s}
+.btn-solid{background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#2a0d05;box-shadow:0 0 22px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-solid:hover{transform:translateY(-1px);box-shadow:0 0 34px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-ghost{border:1px solid var(--line-strong);background:rgba(255,255,255,.02)}
+.btn-ghost:hover{background:rgba(255,140,100,.08)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.pill{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;color:var(--muted);margin-bottom:16px}
+
+/* Nav */
+header{position:sticky;top:0;z-index:20;background:rgba(13,6,6,.72);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,150,110,.06)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:500;font-size:13px;letter-spacing:.14em}
+.logo svg{width:22px;height:22px;flex:none}
+.nav-links{display:flex;gap:30px;font-size:12.5px;color:var(--muted)}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{display:flex;gap:10px}
+.menu-btn{display:none;width:38px;height:38px;border:1px solid var(--line);border-radius:9px;align-items:center;justify-content:center}
+.menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:16px;height:1.5px;background:var(--text);position:relative;content:""}
+.menu-btn span::before{position:absolute;top:-5px}.menu-btn span::after{position:absolute;top:5px}
+
+/* Hero */
+.hero{padding:70px 0 60px;overflow:hidden;text-align:center}
+.hero .wrap{position:relative;z-index:2}
+.hero p.sub{font-size:14px}
+.hero .btn{margin-top:26px}
+.arcs{position:relative;height:clamp(200px,34vw,330px);margin-top:-30px;pointer-events:none}
+.arc{position:absolute;left:50%;width:max(1500px,170vw);aspect-ratio:1;border-radius:50%;transform:translateX(-50%)}
+.arc.top{bottom:52%;border-bottom:1.5px solid rgba(255,200,170,.95);box-shadow:0 26px 70px -18px var(--glow),inset 0 -40px 80px -40px rgba(255,120,70,.35);background:radial-gradient(ellipse at 50% 100%,rgba(255,120,70,.16),transparent 38%)}
+.arc.bot{top:52%;border-top:1.5px solid rgba(255,200,170,.95);box-shadow:0 -26px 70px -18px var(--glow),inset 0 40px 80px -40px rgba(255,120,70,.35);background:radial-gradient(ellipse at 50% 0%,rgba(255,120,70,.16),transparent 38%)}
+.arcs::after{content:"";position:absolute;left:50%;top:50%;width:60%;height:60px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,170,130,.35),transparent 70%);filter:blur(14px);animation:pulse 5s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.stats{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:16px 56px;margin-top:-56px;position:relative;z-index:2}
+.stat b{display:block;font-weight:400;font-size:17px;font-variant-numeric:tabular-nums}
+.stat span{font-size:10.5px;color:var(--muted)}
+.note{font-size:10.5px;color:var(--muted);opacity:.7;margin-top:18px}
+
+/* Ecosystem */
+.eco .btn{margin-top:22px}
+.orb-stage{position:relative;max-width:560px;margin:46px auto 0}
+#orb{display:block;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto}
+.orb-logo{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:74px;height:74px;filter:drop-shadow(0 0 18px var(--glow))}
+.prod{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-110px;position:relative;z-index:2;align-items:start}
+.prod-card{border:1px solid var(--line);border-radius:14px;background:rgba(18,9,8,.72);backdrop-filter:blur(8px);transition:border-color .25s,box-shadow .25s}
+.prod-card:hover,.prod-card.open{border-color:var(--line-strong);box-shadow:inset 0 0 40px rgba(255,120,70,.08)}
+.prod-card button{width:100%;padding:38px 10px 30px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:400}
+.chev{width:10px;height:10px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .3s}
+.open .chev{transform:rotate(225deg) translate(-3px,-3px)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.open>.fold{grid-template-rows:1fr}
+.fold>div{overflow:hidden}
+.prod-card .fold p{padding:0 14px 20px;font-size:12px;color:var(--muted);text-align:center}
+
+/* Converge */
+.converge{padding-top:60px}
+.chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
+.chain{width:clamp(30px,6vw,42px);aspect-ratio:1;border-radius:11px;border:1px solid var(--line-strong);background:var(--bg-2);display:grid;place-items:center;box-shadow:0 0 18px rgba(255,120,70,.12)}
+.chain svg{width:52%;height:52%}
+.chain b{font-size:clamp(7px,1.45vw,10px);font-weight:500;letter-spacing:.02em;line-height:1;color:var(--c)}
+.lines{display:block;width:100%;height:clamp(150px,26vw,240px)}
+.lines path{fill:none;stroke:var(--accent-2);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.75;stroke-dasharray:1;stroke-dashoffset:0}
+.lines.draw path{animation:draw 2.2s ease forwards}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.converge .pill{margin-top:8px}
+.type{color:var(--accent)}
+.caret{display:inline-block;width:2px;height:.95em;background:var(--text);margin-left:3px;vertical-align:-.1em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.diamond{position:absolute;left:50%;top:120px;width:260px;height:260px;transform:translateX(-50%) rotate(45deg);background:rgba(255,120,70,.03);pointer-events:none}
+
+/* Cards */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;transition:border-color .25s,box-shadow .25s;text-align:left}
+.card:hover{border-color:var(--line-strong);box-shadow:inset 0 0 50px rgba(255,120,70,.07)}
+.card-art{height:150px;display:grid;place-items:center;position:relative}
+.rings{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.rings i{position:absolute;border:1px solid rgba(255,150,110,.1);border-radius:22px}
+.rings i:nth-child(1){width:96px;height:80px}.rings i:nth-child(2){width:136px;height:112px}.rings i:nth-child(3){width:178px;height:146px}.rings i:nth-child(4){width:222px;height:182px}.rings i:nth-child(5){width:268px;height:220px}
+.tile{position:relative;width:56px;height:56px;border-radius:14px;background:linear-gradient(180deg,#2a120c,#160907);border:1px solid var(--line-strong);display:grid;place-items:center;box-shadow:0 0 30px rgba(255,110,60,.35),inset 0 0 14px rgba(255,120,70,.25)}
+.tile svg{width:26px;height:26px}
+.card-body{padding:6px 18px 22px}
+.card-body h3{font-size:16px;font-weight:400}
+.card-body p{font-size:12px;color:var(--muted);margin-top:4px}
+.after-cards{margin-top:30px}
+
+/* Security */
+.sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.audit{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
+.audit::before,.audit::after{content:"";position:absolute;top:38px;width:22px;height:1px;background:var(--line)}
+.audit::before{left:12px}.audit::after{right:12px}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:12px;font-weight:400;color:#cbbab4;letter-spacing:.04em}
+.ph i{width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;transform:rotate(45deg)}
+.audit small{font-size:10.5px;color:var(--muted)}
+.fund{grid-column:3;grid-row:2 / span 2;border:1px solid var(--line-strong);border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(255,110,60,.14),transparent 62%),var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px;min-height:200px;position:relative}
+.fund small{font-size:10.5px;color:var(--muted)}
+.fund svg{width:92px;height:104px;filter:drop-shadow(0 0 20px var(--glow))}
+.fund::before{content:"";position:absolute;inset:9px;background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/100% 100%;pointer-events:none;
+  background:radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) top left/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) top right/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) bottom left/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) bottom right/4px 4px no-repeat}
+
+/* Principles */
+.principle{position:relative}
+.principle .card-art{height:140px}
+.principle h3{padding:0 18px 22px;font-size:17px;text-align:center}
+.deco{position:absolute;inset:0;pointer-events:none;opacity:.55}
+.deco.cross{background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+.deco.dash{background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 26px) center/100% 1px no-repeat}
+.deco.steps{background:
+  linear-gradient(var(--accent-2),var(--accent-2)) right 0 top 14px/26px 1px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) right 26px top 14px/1px 22px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) right 26px top 36px/26px 1px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) right 52px top 36px/1px 22px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) left 0 bottom 14px/26px 1px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) left 26px bottom 14px/1px 22px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) left 26px bottom 36px/26px 1px no-repeat,
+  linear-gradient(var(--accent-2),var(--accent-2)) left 52px bottom 36px/1px 22px no-repeat}
+
+/* FAQ */
+.faq{max-width:720px;margin:40px auto 0;display:flex;flex-direction:column;gap:10px}
+.qa{border:1px solid var(--line);border-radius:10px;background:linear-gradient(90deg,rgba(255,120,70,.07),rgba(255,120,70,.02));transition:border-color .25s}
+.qa.open{border-color:var(--line-strong)}
+.qa button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 18px;font-size:12.5px;text-align:left;font-weight:400}
+.plus{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);position:relative}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.5px;background:var(--text);transform:translate(-50%,-50%);transition:transform .3s}
+.plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.open .plus::after{transform:translate(-50%,-50%) rotate(0)}
+.qa .fold p{padding:0 18px 16px;font-size:12.5px;color:var(--muted);max-width:65ch}
+
+/* Backers */
+.backers{display:grid;grid-template-columns:repeat(5,1fr);margin-top:44px;row-gap:34px}
+.backer{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;border-left:1px solid var(--line);font-size:12.5px;font-weight:500;letter-spacing:.12em;color:#b9a8a2;text-transform:uppercase}
+.backer:nth-child(5n+1){border-left:0}
+.backer i{width:11px;height:11px;border:1.5px solid currentColor;border-radius:50%}
+.backer.extra{display:none}
+.backers.all .backer.extra{display:flex}
+.more{margin-top:28px;font-size:11.5px;color:var(--muted)}
+.more:hover{color:var(--text)}
+
+/* Footer */
+footer{border-top:1px solid rgba(255,150,110,.08);padding:60px 0 30px;margin-top:40px}
+.foot{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:30px}
+.foot .btn{margin-top:18px}
+.foot h4{font-size:12.5px;font-weight:400;margin-bottom:12px}
+.foot ul{list-style:none;display:flex;flex-direction:column;gap:7px;font-size:11.5px;color:var(--muted)}
+.foot ul a:hover{color:var(--text)}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,150,110,.08);font-size:11px;color:var(--muted)}
+.foot-bottom div{display:flex;gap:22px;align-items:center}
+.foot-bottom svg{width:16px;height:16px;fill:var(--muted)}
+.foot-bottom a:hover{color:var(--text)}
+
+/* Reveal: rests visible, only drifts */
+.rv{transform:translateY(18px);opacity:.55;transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .8s}
+.rv.in{transform:none;opacity:1}
+
+@media (max-width:820px){
+  .nav-links{display:none;position:absolute;top:60px;left:0;right:0;flex-direction:column;gap:0;background:rgba(13,6,6,.97);border-bottom:1px solid var(--line);padding:8px 20px 14px}
+  .nav-links.show{display:flex}
+  .nav-links a{padding:11px 0}
+  .menu-btn{display:flex}
+  .nav-cta .btn-ghost{display:none}
+  section{padding:64px 0}
+  .stats{grid-template-columns:repeat(2,auto);gap:18px 48px;margin-top:-20px}
+  .cards3{grid-template-columns:1fr}
+  .sec-grid{grid-template-columns:repeat(2,1fr)}
+  .fund{grid-column:1 / -1;grid-row:auto}
+  .prod{margin-top:-70px;gap:8px}
+  .prod-card button{padding:24px 6px 20px;font-size:11.5px}
+  .backers{grid-template-columns:repeat(2,1fr)}
+  .backer:nth-child(5n+1){border-left:1px solid var(--line)}
+  .backer:nth-child(2n+1){border-left:0}
+  .foot{grid-template-columns:1fr 1fr}
+  .foot>div:first-child{grid-column:1 / -1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{transform:none;opacity:1}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6e"/><stop offset="1" stop-color="#e85d3a"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="12.5" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-dasharray="58 21" stroke-linecap="round" transform="rotate(-50 16 16)"/>
+      <circle cx="16" cy="16" r="5" fill="url(#g)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a href="#top" class="logo" aria-label="Emberline home"><svg><use href="#mark"/></svg>EMBERLINE</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#products">Products</a>
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="#faq">Resources</a>
+      <a href="#backers">Community</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#ecosystem" class="btn btn-ghost"><span class="dot"></span>Markets</a>
+      <a href="#products" class="btn btn-solid">Open App</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero grid-bg">
+  <div class="wrap">
+    <h1>Onchain Stocks,<br>Built on Elysium</h1>
+    <p class="sub">Trade tokenized stocks around the clock<br>from your own wallet on the Elysium network</p>
+    <a href="#products" class="btn btn-solid">Trade Now</a>
+  </div>
+  <div class="arcs" aria-hidden="true"><div class="arc top"></div><div class="arc bot"></div></div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b data-count="120" data-dec="0" data-suf="+">120+</b><span>Stocks Listed</span></div>
+      <div class="stat"><b data-count="18.4" data-dec="1" data-pre="$" data-suf="M">$18.4M</b><span>24h Volume</span></div>
+      <div class="stat"><b data-count="96.2" data-dec="1" data-suf="K">96.2K</b><span>Total Trades</span></div>
+      <div class="stat"><b data-count="31.5" data-dec="1" data-suf="K">31.5K</b><span>Traders</span></div>
+    </div>
+    <p class="note">Sample figures for layout only</p>
+  </div>
+</section>
+
+<section class="eco center" id="ecosystem">
+  <div class="wrap">
+    <span class="pill rv">Emberline Protocol</span>
+    <h2 class="rv">Emberline Ecosystem</h2>
+    <p class="sub rv">Emberline brings stock tokens, a live price feed and an earn layer together on the Elysium network. Each part has its own job in making stocks easy to hold onchain.</p>
+    <a href="#faq" class="btn btn-solid rv">Documentation</a>
+    <div class="orb-stage rv">
+      <canvas id="orb" width="880" height="880" aria-hidden="true"></canvas>
+      <svg class="orb-logo" aria-hidden="true"><use href="#mark"/></svg>
+      <div class="prod">
+        <div class="prod-card">
+          <button aria-expanded="false">eStocks<span class="chev"></span></button>
+          <div class="fold"><div><p>Tokens on Elysium that follow the price of well-known stocks, tradable at any hour.</p></div></div>
+        </div>
+        <div class="prod-card">
+          <button aria-expanded="false">Price Feed<span class="chev"></span></button>
+          <div class="fold"><div><p>Share prices gathered from several sources and posted onchain for every eStock.</p></div></div>
+        </div>
+        <div class="prod-card">
+          <button aria-expanded="false">Earn<span class="chev"></span></button>
+          <div class="fold"><div><p>Supply liquidity to stock pools and collect a share of trading fees.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="converge center" id="products">
+  <div class="diamond" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="chains" aria-hidden="true">
+      <div class="chain"><b style="--c:#d9cfc9">AAPL</b></div>
+      <div class="chain"><b style="--c:#ff5a4a">TSLA</b></div>
+      <div class="chain"><b style="--c:#8fd14f">NVDA</b></div>
+      <div class="chain"><b style="--c:#58c7ff">MSFT</b></div>
+      <div class="chain"><b style="--c:#ffa94d">AMZN</b></div>
+      <div class="chain"><b style="--c:#f5c542">GOOG</b></div>
+      <div class="chain"><b style="--c:#6aa8ff">META</b></div>
+      <div class="chain"><b style="--c:#ff4a5c">NFLX</b></div>
+    </div>
+    <svg class="lines" id="lines" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <span class="pill">eStocks</span>
+    <h2>Trade Stocks Onchain as <span class="type" id="type">eAAPL</span><span class="caret"></span></h2>
+    <p class="sub">Prices from many markets flow into one onchain feed, so each stock token follows its share price.</p>
+  </div>
+</section>
+
+<section class="center" id="work">
+  <div class="wrap">
+    <h2 class="rv">Stocks in Three Steps</h2>
+    <p class="sub rv">No broker account and no market hours. All you need is a wallet on Elysium.</p>
+    <div class="cards3">
+      <article class="card rv">
+        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4" stroke="url(#g)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17h14v3H5z" fill="url(#g)"/></svg></div></div>
+        <div class="card-body"><h3>Connect</h3><p>Link your wallet on the Elysium network and fund it with stablecoins.</p></div>
+      </article>
+      <article class="card rv">
+        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="4" height="7" rx="1" fill="url(#g)"/><rect x="10" y="9" width="4" height="11" rx="1" fill="url(#g)"/><rect x="16" y="4" width="4" height="16" rx="1" fill="url(#g)"/></svg></div></div>
+        <div class="card-body"><h3>Trade</h3><p>Buy or sell stock tokens at the live feed price, any day and any hour.</p></div>
+      </article>
+      <article class="card rv">
+        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" fill="url(#g)"/><rect x="13" y="13" width="7" height="7" rx="2" fill="url(#g)"/><rect x="4" y="13" width="7" height="7" rx="2" fill="url(#g)" opacity=".55"/></svg></div></div>
+        <div class="card-body"><h3>Hold</h3><p>Keep stock tokens in your own wallet, add them to a pool, or sell anytime.</p></div>
+      </article>
+    </div>
+    <a href="#faq" class="btn btn-solid after-cards rv">Learn More</a>
+  </div>
+</section>
+
+<section class="center" id="security">
+  <div class="wrap">
+    <h2 class="rv">Best-in-Class Security</h2>
+    <div class="sec-grid">
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 01</div><small>Security Audit</small></div>
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 02</div><small>Security Audit</small></div>
+      <div class="audit rv"><div class="ph"><i></i>BOUNTY 01</div><small>Bug Bounty</small></div>
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 03</div><small>Security Audit</small></div>
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 04</div><small>Security Audit</small></div>
+      <div class="fund rv">
+        <small>Emberline</small>
+        <svg viewBox="0 0 92 104" aria-hidden="true">
+          <path d="M46 4l36 13v31c0 25-16 42-36 52C26 90 10 73 10 48V17z" fill="rgba(255,120,70,.08)" stroke="url(#g)" stroke-width="1.5"/>
+          <path d="M46 16l26 9v23c0 18-11 31-26 39-15-8-26-21-26-39V25z" fill="none" stroke="rgba(255,150,110,.35)"/>
+          <circle cx="46" cy="50" r="13" fill="url(#g)"/>
+        </svg>
+        <small>Proof of Reserves</small>
+      </div>
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 05</div><small>Security Audit</small></div>
+      <div class="audit rv"><div class="ph"><i></i>AUDITOR 06</div><small>Security Audit</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="center" id="principles">
+  <div class="wrap">
+    <h2 class="rv">Key Principles</h2>
+    <div class="cards3">
+      <article class="card principle rv">
+        <div class="card-art"><div class="deco cross"></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="url(#g)" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="url(#g)"/></svg></div></div>
+        <h3>Accuracy</h3>
+      </article>
+      <article class="card principle rv">
+        <div class="card-art"><div class="deco dash"></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4z" fill="url(#g)"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4" fill="none" stroke="url(#g)" stroke-width="1.8"/></svg></div></div>
+        <h3>Self-Custody</h3>
+      </article>
+      <article class="card principle rv">
+        <div class="card-art"><div class="deco steps"></div>
+          <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="url(#g)" stroke-width="1.8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" fill="none" stroke="url(#g)" stroke-width="1.5"/></svg></div></div>
+        <h3>Open Access</h3>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="center" id="faq">
+  <div class="wrap">
+    <h2 class="rv">FAQ</h2>
+    <div class="faq" style="text-align:left">
+      <div class="qa rv"><button aria-expanded="false">What is Emberline?<span class="plus"></span></button><div class="fold"><div><p>Emberline is a concept market for tokenized stocks on the Elysium network. It pairs stock tokens with a live price feed so that shares can be traded from a wallet.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">What are eStocks?<span class="plus"></span></button><div class="fold"><div><p>eStocks are tokens designed to follow the price of a listed stock. Holding one gives price exposure. It does not make you a shareholder, and prices can go down as well as up.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">Where do the prices come from?<span class="plus"></span></button><div class="fold"><div><p>The Price Feed combines quotes from several market sources and posts the result on Elysium. When stock exchanges are closed, tokens trade on the most recent price and spreads can widen.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">Can I trade at any time?<span class="plus"></span></button><div class="fold"><div><p>Yes. Markets on Emberline stay open every hour of every day. You only need a wallet on Elysium and a little of the network token for fees.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">What is Proof of Reserves?<span class="plus"></span></button><div class="fold"><div><p>It is a public record that shows the assets held against the stock tokens in circulation, so anyone can check the backing onchain.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="center" id="backers">
+  <div class="wrap">
+    <h2 class="rv">Backed By</h2>
+    <div class="backers rv" id="backerGrid">
+      <div class="backer"><i></i>Investor 01</div><div class="backer"><i></i>Investor 02</div><div class="backer"><i></i>Investor 03</div><div class="backer"><i></i>Investor 04</div><div class="backer"><i></i>Investor 05</div>
+      <div class="backer"><i></i>Investor 06</div><div class="backer"><i></i>Investor 07</div><div class="backer"><i></i>Investor 08</div><div class="backer"><i></i>Investor 09</div><div class="backer"><i></i>Investor 10</div>
+      <div class="backer extra"><i></i>Investor 11</div><div class="backer extra"><i></i>Investor 12</div><div class="backer extra"><i></i>Investor 13</div><div class="backer extra"><i></i>Investor 14</div><div class="backer extra"><i></i>Investor 15</div>
+    </div>
+    <button class="more" id="moreBtn" aria-expanded="false">Show more ⌄</button>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="#top" class="logo"><svg><use href="#mark"/></svg>EMBERLINE</a><br>
+        <a href="#products" class="btn btn-solid">Trade Now</a>
+      </div>
+      <div><h4>Products</h4><ul><li><a href="#products">eStocks</a></li><li><a href="#ecosystem">Price Feed</a></li><li><a href="#ecosystem">Earn</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="#faq">FAQ</a></li><li><a href="#faq">Documentation</a></li><li><a href="#faq">Whitepaper</a></li><li><a href="#security">Audits</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#top">About</a></li><li><a href="#top">Careers</a></li><li><a href="#top">Press</a></li><li><a href="#top">Brand</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <div>
+        <a href="#top" aria-label="Chat community"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
+        <a href="#top" aria-label="Social feed"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="2.4" fill="none" style="stroke:var(--muted)"/></svg></a>
+      </div>
+      <div><a href="#top">Terms of Service</a><a href="#top">Privacy Policy</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Mobile menu
+  var menuBtn = document.getElementById('menuBtn'), navLinks = document.getElementById('navLinks');
+  menuBtn.addEventListener('click', function(){
+    var on = navLinks.classList.toggle('show');
+    menuBtn.setAttribute('aria-expanded', on);
+  });
+  navLinks.addEventListener('click', function(){ navLinks.classList.remove('show'); menuBtn.setAttribute('aria-expanded', false); });
+
+  // Accordions (product cards + FAQ)
+  document.querySelectorAll('.prod-card > button, .qa > button').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.parentElement.classList.toggle('open');
+      b.setAttribute('aria-expanded', open);
+    });
+  });
+
+  // Show more backers
+  var moreBtn = document.getElementById('moreBtn'), grid = document.getElementById('backerGrid');
+  moreBtn.addEventListener('click', function(){
+    var all = grid.classList.toggle('all');
+    moreBtn.setAttribute('aria-expanded', all);
+    moreBtn.textContent = all ? 'Show less ⌃' : 'Show more ⌄';
+  });
+
+  // Converging lines
+  var svg = document.getElementById('lines'), W = 800, H = 240, paths = '';
+  for (var i = 0; i < 8; i++){
+    var x = (i + .5) / 8 * W, bend = 70 + Math.abs(3.5 - i) * 22;
+    paths += '<circle cx="' + x + '" cy="6" r="2.5" fill="#ff7a50"/>' +
+      '<path pathLength="1" d="M' + x + ' 8 C ' + x + ' ' + bend + ', ' + W/2 + ' ' + (H - 110) + ', ' + W/2 + ' ' + (H - 8) + '"/>';
+  }
+  svg.innerHTML = paths;
+
+  // Reveal + line draw
+  var rv = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window && !reduce){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (!e.isIntersecting) return;
+        if (e.target === svg) svg.classList.add('draw'); else e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, {threshold: .12});
+    rv.forEach(function(el){ io.observe(el); });
+    io.observe(svg);
+  } else { rv.forEach(function(el){ el.classList.add('in'); }); }
+
+  // Count-up stats (final values are already in the markup)
+  if (!reduce){
+    document.querySelectorAll('[data-count]').forEach(function(el){
+      var end = +el.dataset.count, dec = +el.dataset.dec || 0, pre = el.dataset.pre || '', suf = el.dataset.suf || '', t0 = null;
+      function step(t){
+        if (!t0) t0 = t;
+        var p = Math.min((t - t0) / 1400, 1), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = pre + (end * e).toFixed(dec) + suf;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  // Typewriter
+  var typeEl = document.getElementById('type'), words = ['eAAPL', 'eTSLA', 'eNVDA', 'eMSFT'], wi = 0, ci = words[0].length, del = true;
+  function tick(){
+    var w = words[wi];
+    ci += del ? -1 : 1;
+    typeEl.textContent = w.slice(0, ci);
+    var wait = del ? 60 : 110;
+    if (!del && ci === w.length){ del = true; wait = 1600; }
+    else if (del && ci === 0){ del = false; wi = (wi + 1) % words.length; wait = 300; }
+    setTimeout(tick, wait);
+  }
+  if (!reduce) setTimeout(tick, 1800);
+
+  // Wireframe sphere
+  var c = document.getElementById('orb'), ctx = c.getContext('2d'), S = c.width, R = S * .36, ang = 0;
+  function orb(){
+    ctx.clearRect(0, 0, S, S);
+    var cx = S / 2, cy = S * .42;
+    var gl = ctx.createRadialGradient(cx, cy, R * .2, cx, cy, R * 1.25);
+    gl.addColorStop(0, 'rgba(255,120,70,.20)'); gl.addColorStop(1, 'rgba(255,120,70,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
+    var body = ctx.createRadialGradient(cx - R * .3, cy - R * .4, R * .1, cx, cy, R);
+    body.addColorStop(0, '#5a2a1c'); body.addColorStop(.6, '#1c0c09'); body.addColorStop(1, '#0d0606');
+    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    ctx.lineWidth = 1;
+    var N = 46;
+    for (var k = 0; k < N; k++){
+      var a = ang + k * Math.PI / N;
+      var rx = R * (1.02 + .22 * Math.sin(a * 2)), ry = R * (.28 + .5 * Math.abs(Math.cos(a)));
+      ctx.strokeStyle = 'rgba(255,' + (150 + 60 * Math.sin(a) | 0) + ',120,' + (.10 + .16 * Math.abs(Math.sin(a))) + ')';
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, a * .9 + .4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,200,170,.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+    ang += .0022;
+    if (!reduce) requestAnimationFrame(orb);
+  }
+  orb();
+})();
+</script>
+</body>
+</html>
