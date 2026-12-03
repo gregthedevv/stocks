@@ -137,6 +137,13 @@ header{position:sticky;top:0;z-index:20;background:rgba(6,6,13,.72);backdrop-fil
 .bar{grid-area:bar;height:7px;border-radius:7px;background:rgba(110,150,255,.12);margin-top:16px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));border-radius:7px;box-shadow:0 0 10px var(--glow);transition:width .6s}
 
+/* Stock logos */
+.chain,.tok-badge{position:relative;overflow:hidden}
+.lg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.has-logo .lg{opacity:1}
+.has-logo{color:transparent!important}
+.has-logo b{visibility:hidden}
+
 /* Converge */
 .converge{padding-top:60px}
 .chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
@@ -379,7 +386,7 @@ footer{border-top:1px solid rgba(110,150,255,.08);padding:60px 0 30px;margin-top
       <div class="chain"><b style="--c:#8fd14f">NVDA</b></div>
       <div class="chain"><b style="--c:#58c7ff">MSFT</b></div>
       <div class="chain"><b style="--c:#ffa94d">AMZN</b></div>
-      <div class="chain"><b style="--c:#f5c542">GOOG</b></div>
+      <div class="chain"><b style="--c:#f5c542">GOOGL</b></div>
       <div class="chain"><b style="--c:#6aa8ff">META</b></div>
       <div class="chain"><b style="--c:#ff4a5c">NFLX</b></div>
     </div>
@@ -588,6 +595,19 @@ footer{border-top:1px solid rgba(110,150,255,.08);padding:60px 0 30px;margin-top
   }
   if (!reduce) setTimeout(tick, 1800);
 
+  // Stock logos: loaded from Hyperliquid's own coin icons. If one fails to load, the ticker badge stays.
+  var LOGO_BASE = 'https://app.hyperliquid.xyz/coins/', badLogo = {};
+  function addLogo(box, sym){
+    if (badLogo[sym]) return;
+    var img = new Image();
+    img.className = 'lg'; img.alt = ''; img.decoding = 'async';
+    img.onload = function(){ box.classList.add('has-logo'); };
+    img.onerror = function(){ badLogo[sym] = 1; img.remove(); };
+    img.src = LOGO_BASE + 'xyz:' + encodeURIComponent(sym) + '.svg';
+    box.appendChild(img);
+  }
+  document.querySelectorAll('.chain').forEach(function(c){ addLogo(c, c.textContent.trim()); });
+
   // Stock unlocks: each card opens when the project token reaches a market cap target.
   // Set TOKEN_MCAP (USD) by hand, or assign it from your own data source and call paintUnlocks().
   var TOKEN_MCAP = 0;
@@ -601,6 +621,7 @@ footer{border-top:1px solid rgba(110,150,255,.08);padding:60px 0 30px;margin-top
     card.innerHTML = '<div class="tok-top"><div class="tok-badge">' + u[0].slice(0, 5) + '</div><div class="tok-name"><b>q' + u[0] + '</b><span>' + u[1] + '</span></div></div>' +
       '<div class="tok-state"></div><div class="tok-sub"></div><div class="bar"><i></i></div>';
     unTrack.appendChild(card);
+    addLogo(card.querySelector('.tok-badge'), u[0]);
     return {sym: u[0], at: u[2], card: card, badge: card.querySelector('.tok-badge'), state: card.querySelector('.tok-state'), sub: card.querySelector('.tok-sub'), fill: card.querySelector('.bar i')};
   });
   function paintUnlocks(){
@@ -650,7 +671,7 @@ footer{border-top:1px solid rgba(110,150,255,.08);padding:60px 0 30px;margin-top
     mBody.textContent = '';
     slice.forEach(function(r, i){
       var row = el('div', 'mrow'), top = el('div', 'tok-top'), badge = el('div', 'tok-badge', r.s.slice(0, 5)), name = el('div', 'tok-name');
-      badge.style.setProperty('--c', color(r.s));
+      badge.style.setProperty('--c', color(r.s)); addLogo(badge, r.s);
       name.appendChild(el('b', '', r.s));
       name.appendChild(el('span', '', NAMES[r.s] || 'Hyperliquid market'));
       top.appendChild(badge); top.appendChild(name);
@@ -661,7 +682,7 @@ footer{border-top:1px solid rgba(110,150,255,.08);padding:60px 0 30px;margin-top
       row.appendChild(el('span', 'vol', fmtVol(r.vol)));
       mBody.appendChild(row);
     });
-    mSrc.textContent = isLive ? 'Prices from Hyperliquid' : 'Sample prices';
+    mSrc.textContent = isLive ? '' : 'Sample prices';
     mPage.textContent = rows.length ? (start + 1) + '\u2013' + (start + slice.length) + ' of ' + rows.length : '';
     paintUnlocks();
     prev.disabled = page === 0; next.disabled = page >= pages - 1;
