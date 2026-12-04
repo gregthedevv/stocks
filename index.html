@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vexel Landing Page</title>
+<link rel="icon" href="logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
@@ -53,6 +54,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(5,5,8,.72);backdrop-filt
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:500;font-size:13px;letter-spacing:.14em}
 .logo svg{width:22px;height:22px;flex:none}
+.logo img{width:30px;height:30px;flex:none;mix-blend-mode:screen}
+img.orb-logo{width:104px;height:104px;mix-blend-mode:screen}
 .nav-links{display:flex;gap:30px;font-size:12.5px;color:var(--muted)}
 .nav-links a:hover{color:var(--text)}
 .nav-cta{display:flex;gap:10px}
@@ -289,7 +292,7 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
 
 <header>
   <div class="wrap nav">
-    <a href="#top" class="logo" aria-label="Vexel home"><svg><use href="#mark"/></svg>VEXEL</a>
+    <a href="#top" class="logo" aria-label="Vexel home"><img src="logo.jpg" alt="" width="30" height="30">VEXEL</a>
     <nav class="nav-links" id="navLinks" aria-label="Main">
       <a href="#products">Products</a>
       <a href="#ecosystem">Ecosystem</a>
@@ -358,7 +361,7 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
     <a href="#faq" class="btn btn-solid rv">Documentation</a>
     <div class="orb-stage rv">
       <canvas id="orb" width="880" height="880" aria-hidden="true"></canvas>
-      <svg class="orb-logo" aria-hidden="true"><use href="#mark"/></svg>
+      <img class="orb-logo" src="logo.jpg" alt="">
       <div class="prod">
         <div class="prod-card">
           <button aria-expanded="false">vStocks<span class="chev"></span></button>
@@ -500,7 +503,7 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   <div class="wrap">
     <div class="foot">
       <div>
-        <a href="#top" class="logo"><svg><use href="#mark"/></svg>VEXEL</a><br>
+        <a href="#top" class="logo"><img src="logo.jpg" alt="" width="30" height="30">VEXEL</a><br>
         <a href="#products" class="btn btn-solid">Trade Now</a>
       </div>
       <div><h4>Products</h4><ul><li><a href="#products">vStocks</a></li><li><a href="#ecosystem">Price Feed</a></li><li><a href="#ecosystem">Earn</a></li></ul></div>
