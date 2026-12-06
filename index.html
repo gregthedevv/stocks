@@ -167,6 +167,9 @@ img.orb-logo{width:104px;height:104px}
 #work .rings i{border-color:rgba(151,252,228,.16)}
 #work .tile{z-index:1}
 
+#work .card-art{height:auto;aspect-ratio:320/190;padding:6px 0}
+#work .art{position:relative;z-index:1;display:block;width:100%;height:100%;font-family:var(--font)}
+
 /* Security */
 .sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
 .audit{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
@@ -375,18 +378,45 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     <p class="sub rv">No form and no code. All you need is an X account and a wallet on Elysium.</p>
     <div class="cards3">
       <article class="card rv">
-        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4" stroke="url(#g)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17h14v3H5z" fill="url(#g)"/></svg></div></div>
+        <div class="card-art"><svg class="art" viewBox="0 0 320 190" role="img" aria-label="A post on X that tags Montrabot">
+<rect x="46" y="22" width="228" height="146" rx="16" fill="#0c1f1b" stroke="rgba(151,252,228,.28)"/>
+<circle cx="76" cy="52" r="14" fill="#50d2c1"/><circle cx="76" cy="48" r="5" fill="#0c1f1b"/><path d="M66 60a10 8 0 0 1 20 0" fill="#0c1f1b"/>
+<rect x="100" y="42" width="74" height="7" rx="3.5" fill="#f3fbf9"/><rect x="100" y="55" width="46" height="5" rx="2.5" fill="#93a8a3" opacity=".7"/>
+<rect x="62" y="80" width="150" height="6" rx="3" fill="#93a8a3" opacity=".55"/><rect x="62" y="93" width="112" height="6" rx="3" fill="#93a8a3" opacity=".55"/>
+<rect x="62" y="110" width="92" height="22" rx="11" fill="rgba(151,252,228,.14)" stroke="#97fce4"/>
+<text x="108" y="125" text-anchor="middle" font-size="11" fill="#97fce4" font-family="inherit">@montrabot</text>
+<rect x="222" y="78" width="38" height="38" rx="9" fill="rgba(151,252,228,.12)" stroke="rgba(151,252,228,.28)"/><circle cx="234" cy="91" r="4" fill="#97fce4"/><path d="M226 110l10-11 7 7 5-5 8 9z" fill="#50d2c1"/>
+<path d="M62 150h196" stroke="rgba(151,252,228,.28)"/>
+<circle cx="250" cy="150" r="17" fill="#97fce4"/><path d="M243 150h13m-5-6l6 6-6 6" fill="none" stroke="#0c1f1b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
         <div class="card-body"><h3>Post</h3><p>Write a post on X with your token name, ticker and image, and tag Montrabot.</p></div>
       </article>
       <article class="card rv">
-        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="4" height="7" rx="1" fill="url(#g)"/><rect x="10" y="9" width="4" height="11" rx="1" fill="url(#g)"/><rect x="16" y="4" width="4" height="16" rx="1" fill="url(#g)"/></svg></div></div>
+        <div class="card-art"><svg class="art" viewBox="0 0 320 190" role="img" aria-label="A new token being deployed on Elysium">
+<path d="M52 150C92 150 108 60 160 60S228 150 268 150" fill="none" stroke="rgba(151,252,228,.28)" stroke-dasharray="4 6"/>
+<g fill="#97fce4"><path d="M84 54l2.4 6.6L93 63l-6.6 2.4L84 72l-2.4-6.6L75 63l6.600-2.400z"/><path d="M246 40l1.800 5.200L253 47l-5.200 1.800L246 54l-1.800-5.200L239 47l5.200-1.800z" opacity=".7"/><circle cx="226" cy="92" r="2.500" opacity=".6"/><circle cx="102" cy="104" r="2" opacity=".5"/></g>
+<circle cx="160" cy="66" r="40" fill="rgba(151,252,228,.10)"/>
+<circle cx="160" cy="66" r="30" fill="#0c1f1b" stroke="#97fce4" stroke-width="2.500"/>
+<circle cx="160" cy="66" r="22" fill="none" stroke="rgba(151,252,228,.28)"/>
+<path d="M160 52v28m-11-11l11 11 11-11" fill="none" stroke="#97fce4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 160 66)"/>
+<path d="M150 104l-5 16m15-18v20m10-18l5 16" stroke="#50d2c1" stroke-width="2.500" stroke-linecap="round" opacity=".8"/>
+<rect x="92" y="136" width="136" height="30" rx="15" fill="#0c1f1b" stroke="rgba(151,252,228,.28)"/>
+<circle cx="110" cy="151" r="6" fill="#50d2c1"/>
+<text x="124" y="155" font-size="11" fill="#f3fbf9" font-family="inherit">0x7a3f…c91e</text>
+<path d="M205 147l4 4 7-8" fill="none" stroke="#97fce4" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
         <div class="card-body"><h3>Launch</h3><p>Montrabot deploys the token on Elysium and replies with its contract address and Montra link.</p></div>
       </article>
       <article class="card rv">
-        <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" fill="url(#g)"/><rect x="13" y="13" width="7" height="7" rx="2" fill="url(#g)"/><rect x="4" y="13" width="7" height="7" rx="2" fill="url(#g)" opacity=".55"/></svg></div></div>
+        <div class="card-art"><svg class="art" viewBox="0 0 320 190" role="img" aria-label="A token chart on Montra with buy and sell buttons">
+<rect x="46" y="20" width="228" height="150" rx="16" fill="#0c1f1b" stroke="rgba(151,252,228,.28)"/>
+<path d="M62 60h196M62 90h196M62 120h196" stroke="rgba(151,252,228,.28)" opacity=".5"/>
+<path d="M75 95V139" stroke="#50d2c1" stroke-width="1.500" opacity="0.55"/><rect x="70" y="104" width="10" height="26" rx="2" fill="#50d2c1" opacity="0.55"/><path d="M97 83V131" stroke="#97fce4" stroke-width="1.500" opacity="1"/><rect x="92" y="92" width="10" height="30" rx="2" fill="#97fce4" opacity="1"/><path d="M119 91V129" stroke="#50d2c1" stroke-width="1.500" opacity="0.55"/><rect x="114" y="100" width="10" height="20" rx="2" fill="#50d2c1" opacity="0.55"/><path d="M141 69V121" stroke="#97fce4" stroke-width="1.500" opacity="1"/><rect x="136" y="78" width="10" height="34" rx="2" fill="#97fce4" opacity="1"/><path d="M163 77V117" stroke="#50d2c1" stroke-width="1.500" opacity="0.55"/><rect x="158" y="86" width="10" height="22" rx="2" fill="#50d2c1" opacity="0.55"/><path d="M185 53V107" stroke="#97fce4" stroke-width="1.500" opacity="1"/><rect x="180" y="62" width="10" height="36" rx="2" fill="#97fce4" opacity="1"/><path d="M207 43V89" stroke="#97fce4" stroke-width="1.500" opacity="1"/><rect x="202" y="52" width="10" height="28" rx="2" fill="#97fce4" opacity="1"/>
+<path d="M62 126L92 112L114 116L136 98L158 102L180 78L202 64L232 48" fill="none" stroke="#97fce4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+<rect x="222" y="34" width="40" height="20" rx="10" fill="#97fce4"/><text x="242" y="48" text-anchor="middle" font-size="10.500" fill="#0c1f1b" font-family="inherit" font-weight="500">+18%</text>
+<rect x="62" y="136" width="94" height="24" rx="12" fill="#97fce4"/><text x="109" y="152" text-anchor="middle" font-size="11" fill="#0c1f1b" font-family="inherit" font-weight="500">Buy</text>
+<rect x="164" y="136" width="94" height="24" rx="12" fill="none" stroke="#97fce4"/><text x="211" y="152" text-anchor="middle" font-size="11" fill="#97fce4" font-family="inherit">Sell</text>
+</svg></div>
         <div class="card-body"><h3>Trade</h3><p>The token trades on Montra straight away. Buy, sell, or share the link.</p></div>
       </article>
     </div>
