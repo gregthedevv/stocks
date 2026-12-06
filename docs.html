@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montrabot Docs</title>
+<meta name="description" content="How to launch a token on Elysium with Montrabot, and how the wallet, terminal and pairs work.">
+<link rel="canonical" href="https://montrabot.xyz/docs.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Montrabot">
+<meta property="og:title" content="Montrabot Docs">
+<meta property="og:description" content="How to launch a token on Elysium with Montrabot, and how the wallet, terminal and pairs work.">
+<meta property="og:url" content="https://montrabot.xyz/docs.html">
+<meta property="og:image" content="https://montrabot.xyz/og.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@Montra_Bot">
+<meta name="twitter:title" content="Montrabot Docs">
+<meta name="twitter:description" content="How to launch a token on Elysium with Montrabot, and how the wallet, terminal and pairs work.">
+<meta name="twitter:image" content="https://montrabot.xyz/og.png">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=9">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4fdee"/><stop offset="1" stop-color="#50d2c1"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="12.5" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-dasharray="58 21" stroke-linecap="round" transform="rotate(-50 16 16)"/>
+      <circle cx="16" cy="16" r="5" fill="url(#g)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" class="logo" aria-label="Montrabot home"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="index.html#launches">Launches</a>
+      <a href="markets.html">Markets</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="terminal.html">Terminal</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <div class="nav-sign"><button type="button" class="btn btn-solid" data-signin="menu"><span class="xg" aria-hidden="true">𝕏</span>Sign in with X</button></div>
+    </nav>
+    <div class="nav-cta">
+      <a class="x-btn" href="https://x.com/Montra_Bot" target="_blank" rel="noopener" aria-label="Montrabot on X">𝕏</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <div class="page-head">
+    <h1>Docs</h1>
+    <p>How Montrabot works: launching a token from X, the pairs it trades against, and the wallet and terminal.</p>
+  </div>
+  <div class="docs">
+    <nav class="toc" aria-label="On this page">
+      <a href="#overview">Overview</a>
+      <a href="#launch">Launch a token</a>
+      <a href="#pairs">Pairs</a>
+      <a href="#pages">Launches and Markets</a>
+      <a href="#wallet-doc">Wallet</a>
+      <a href="#terminal-doc">Terminal</a>
+      <a href="#network">Network</a>
+      <a href="#risks">Risks</a>
+    </nav>
+    <article class="doc">
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>Montrabot is a bot on X that launches tokens on the Elysium network. You post, the bot deploys the token, and the token trades on Montra, the token market on Elysium.</p>
+        <p>Montrabot is an independent project. It is not operated or endorsed by Montra or Elysium.</p>
+      </section>
+      <section id="launch">
+        <h2>Launch a token</h2>
+        <ol>
+          <li><b>Post on X.</b> Write a post with your token name, ticker and an image, and tag <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a>.</li>
+          <li><b>Montrabot deploys it.</b> The bot creates the token on Elysium through Montra and replies with the contract address and its Montra link.</li>
+          <li><b>It trades right away.</b> The token has a market on Montra from the moment it is live.</li>
+        </ol>
+        <p class="eg-label">Example post</p>
+        <pre class="eg">@Montra_Bot launch
+name: Mint Otter
+ticker: OTTER
+[image attached]</pre>
+        <p>On this site, <b>Launch a Token</b> asks you to sign in with X first.</p>
+      </section>
+      <section id="pairs">
+        <h2>Pairs</h2>
+        <p>Every token on Montra is quoted in another asset, called its pair. The price you see is worked out from the pair's own price.</p>
+        <ul>
+          <li><b>HYPE</b> is the gas token of Elysium and the most used pair.</li>
+          <li><b>KNTQ</b> and <b>MONTRA</b> are the other common pairs.</li>
+          <li><b>wQQQx, wNVDAx, wSPYx, EQTSLA, EQANT, EQSPCX, ANT3L, NVDA3L</b> are further pairs listed on Montra.</li>
+        </ul>
+        <p>On the Markets page you can filter the list by pair.</p>
+      </section>
+      <section id="pages">
+        <h2>Launches and Markets</h2>
+        <ul>
+          <li><b>Launches</b> on the home page lists only tokens launched through Montrabot. It reads <i>No launches yet</i> until the first one exists.</li>
+          <li><b>Markets</b> lists every token on Montra with its price, 24h change and market cap. Use the tabs for Trending, New, About to graduate and Graduated.</li>
+        </ul>
+        <p>Prices and figures on both pages come from Montra and refresh on their own.</p>
+      </section>
+      <section id="wallet-doc">
+        <h2>Wallet <span class="status">Not live yet</span></h2>
+        <p>Each X account will get its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page will show your address, your balances, deposits and withdrawals, and your activity.</p>
+        <p>Montrabot signs you in only through X's own login page. It never asks for your X password or a wallet key.</p>
+      </section>
+      <section id="terminal-doc">
+        <h2>Terminal <span class="status">Not live yet</span></h2>
+        <p>The Terminal lets you swap and send tokens by typing what you want. Orders run from your Montrabot wallet and trade on Montra. Each order shows a quote and waits for your <b>yes</b> before it is sent.</p>
+        <div class="cmd-table">
+          <div><code>swap 1 HYPE to MONTRA</code><span>Trade one token for another.</span></div>
+          <div><code>send 250 MONTRA to 0x...</code><span>Transfer a token to any address.</span></div>
+          <div><code>balance</code><span>List what your wallet holds.</span></div>
+          <div><code>price MONTRA</code><span>Show price, market cap and 24h volume.</span></div>
+        </div>
+      </section>
+      <section id="network">
+        <h2>Network</h2>
+        <ul>
+          <li><b>Network:</b> Elysium</li>
+          <li><b>Chain ID:</b> 99901</li>
+          <li><b>Gas token:</b> HYPE</li>
+          <li><b>Token market:</b> Montra</li>
+        </ul>
+        <p>You need a little HYPE on Elysium to pay network fees for swaps and transfers.</p>
+      </section>
+      <section id="risks">
+        <h2>Risks</h2>
+        <p>Blockchain transactions may be irreversible. Tokens and liquidity positions can be volatile or lose all value. Montrabot provides no warranties or financial advice.</p>
+        <p>New tokens are especially risky. Anyone can launch one, and a ticker or image can copy an existing project. Check the contract address before you trade.</p>
+        <p>Questions go to <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot on X</a>.</p>
+      </section>
+    </article>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="index.html" class="logo"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
+      </div>
+      <div><h4>Products</h4><ul><li><a href="index.html#work">Launch on X</a></li><li><a href="markets.html">Markets</a></li><li><a href="index.html#products">Trade on Montra</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="docs.html">Docs</a></li><li><a href="index.html#faq">FAQ</a></li><li><a href="index.html#work">How it works</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <div class="legal">
+        <p>Blockchain transactions may be irreversible. Tokens and liquidity positions can be volatile or lose all value. Montrabot provides no warranties or financial advice. Independent interface. Not operated or endorsed by Montra or Elysium.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="app.js?v=8"></script>
+</body>
+</html>
