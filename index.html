@@ -149,7 +149,7 @@ img.orb-logo{width:104px;height:104px}
 .mkt-empty{padding:26px 16px;text-align:center;font-size:12.5px;color:var(--muted)}
 
 /* Converge */
-.converge{padding-top:60px}
+.converge{padding-top:60px;overflow:hidden}
 .chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
 .chain{width:clamp(30px,6vw,42px);aspect-ratio:1;border-radius:11px;border:1px solid var(--line-strong);background:var(--bg-2);display:grid;place-items:center;box-shadow:0 0 18px rgba(80,210,193,.12)}
 .chain svg{width:52%;height:52%}
@@ -274,6 +274,12 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   .backer:nth-child(2n+1){border-left:0}
   .foot{grid-template-columns:1fr 1fr}
   .foot>div:first-child{grid-column:1 / -1}
+}
+@media (max-width:400px){
+  .nav{gap:10px}
+  .logo{font-size:12px;letter-spacing:.08em;gap:7px}
+  .logo img{width:26px;height:26px}
+  .nav-cta .btn{padding:9px 12px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -506,19 +512,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     </div>
   </div>
 </section>
-
-<section class="center" id="backers">
-  <div class="wrap">
-    <h2 class="rv">Backed By</h2>
-    <div class="backers rv" id="backerGrid">
-      <div class="backer"><i></i>Investor 01</div><div class="backer"><i></i>Investor 02</div><div class="backer"><i></i>Investor 03</div><div class="backer"><i></i>Investor 04</div><div class="backer"><i></i>Investor 05</div>
-      <div class="backer"><i></i>Investor 06</div><div class="backer"><i></i>Investor 07</div><div class="backer"><i></i>Investor 08</div><div class="backer"><i></i>Investor 09</div><div class="backer"><i></i>Investor 10</div>
-      <div class="backer extra"><i></i>Investor 11</div><div class="backer extra"><i></i>Investor 12</div><div class="backer extra"><i></i>Investor 13</div><div class="backer extra"><i></i>Investor 14</div><div class="backer extra"><i></i>Investor 15</div>
-    </div>
-    <button class="more" id="moreBtn" aria-expanded="false">Show more ⌄</button>
-  </div>
-</section>
-
 </main>
 
 <footer>
@@ -561,14 +554,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
       var open = b.parentElement.classList.toggle('open');
       b.setAttribute('aria-expanded', open);
     });
-  });
-
-  // Show more backers
-  var moreBtn = document.getElementById('moreBtn'), grid = document.getElementById('backerGrid');
-  moreBtn.addEventListener('click', function(){
-    var all = grid.classList.toggle('all');
-    moreBtn.setAttribute('aria-expanded', all);
-    moreBtn.textContent = all ? 'Show less ⌃' : 'Show more ⌄';
   });
 
   // Converging lines
