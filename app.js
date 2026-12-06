@@ -202,9 +202,6 @@
         tabs.hidden = true; search.closest('.search').hidden = true; pager.hidden = true;
         var none = el('div', 'lc-none');
         none.appendChild(el('h3', '', 'No launches yet'));
-        none.appendChild(el('p', '', 'Tokens launched through Montrabot on X will show up here. Tag @Montra_Bot to launch the first one.'));
-        var go = el('a', 'btn btn-solid', 'Open @Montra_Bot on X'); go.href = 'https://x.com/Montra_Bot'; go.target = '_blank'; go.rel = 'noopener';
-        none.appendChild(go);
         lcGrid.appendChild(none);
         return;
       }
