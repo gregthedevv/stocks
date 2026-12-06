@@ -123,7 +123,7 @@ img.orb-logo{width:104px;height:104px}
   .mrow .vol{display:none}
 }
 
-/* Stock logos */
+/* Token logos */
 .chain,.tok-badge{position:relative;overflow:hidden}
 .lg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
 .has-logo .lg{opacity:1}
@@ -277,14 +277,14 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   <div class="wrap nav">
     <a href="#top" class="logo" aria-label="Montrabot home"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
     <nav class="nav-links" id="navLinks" aria-label="Main">
-      <a href="#products">Products</a>
-      <a href="#ecosystem">Ecosystem</a>
-      <a href="#faq">Resources</a>
-      <a href="#backers">Community</a>
+      <a href="#markets">Markets</a>
+      <a href="#work">How it works</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-cta">
-      <a href="#ecosystem" class="btn btn-ghost"><span class="dot"></span>Markets</a>
-      <a href="#products" class="btn btn-solid">Open App</a>
+      <a href="#markets" class="btn btn-ghost"><span class="dot"></span>Markets</a>
+      <a href="#work" class="btn btn-solid">Launch a Token</a>
       <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
     </div>
   </div>
@@ -296,17 +296,16 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   <div class="wrap">
     <h1>The house of all launches on Elysium</h1>
     <p class="sub">A project, an attention market, an idea: we give it the onchain rails to become a market, and the place Elysium comes to find it.</p>
-    <a href="#products" class="btn btn-solid">Trade Now</a>
+    <a href="#work" class="btn btn-solid">Launch a Token</a>
   </div>
   <div class="arcs" aria-hidden="true"><div class="arc top"></div><div class="arc bot"></div></div>
   <div class="wrap">
     <div class="stats">
-      <div class="stat"><b data-count="120" data-dec="0" data-suf="+">120+</b><span>Stocks Listed</span></div>
-      <div class="stat"><b data-count="18.4" data-dec="1" data-pre="$" data-suf="M">$18.4M</b><span>24h Volume</span></div>
-      <div class="stat"><b data-count="96.2" data-dec="1" data-suf="K">96.2K</b><span>Total Trades</span></div>
-      <div class="stat"><b data-count="31.5" data-dec="1" data-suf="K">31.5K</b><span>Traders</span></div>
+      <div class="stat"><b id="stLaunch">&mdash;</b><span>Launches on Montra</span></div>
+      <div class="stat"><b id="stVol">&mdash;</b><span>24h Volume</span></div>
+      <div class="stat"><b id="stHold">&mdash;</b><span>Holders</span></div>
+      <div class="stat"><b>Elysium</b><span>Network</span></div>
     </div>
-    <p class="note">Sample figures for layout only</p>
   </div>
 </section>
 
@@ -326,24 +325,24 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
         <div id="mktBody"></div>
       </div>
     </div>
-    <span class="pill rv">Montrabot Protocol</span>
-    <h2 class="rv">Montrabot Ecosystem</h2>
-    <p class="sub rv">Montrabot brings stock tokens, a live price feed and an earn layer together on the Elysium network. Each part has its own job in making stocks easy to hold onchain.</p>
-    <a href="#faq" class="btn btn-solid rv">Documentation</a>
+    <span class="pill rv" id="about">Montrabot</span>
+    <h2 class="rv">Launch on X, trade on Montra</h2>
+    <p class="sub rv">Montrabot turns a post on X into a token on the Elysium network. Once the token is live, it trades on Montra like every other launch.</p>
+    <a href="#work" class="btn btn-solid rv">How it works</a>
     <div class="orb-stage rv">
       <canvas id="orb" width="880" height="880" aria-hidden="true"></canvas>
       <div class="prod">
         <div class="prod-card">
-          <button aria-expanded="false">vStocks<span class="chev"></span></button>
-          <div class="fold"><div><p>Tokens on Elysium that follow the price of well-known stocks, tradable at any hour.</p></div></div>
+          <button aria-expanded="false">Launch on X<span class="chev"></span></button>
+          <div class="fold"><div><p>Post your token name, ticker and image on X and tag Montrabot. The bot deploys it on Elysium.</p></div></div>
         </div>
         <div class="prod-card">
-          <button aria-expanded="false">Price Feed<span class="chev"></span></button>
-          <div class="fold"><div><p>Share prices gathered from several sources and posted onchain for every vStock.</p></div></div>
+          <button aria-expanded="false">Trade on Montra<span class="chev"></span></button>
+          <div class="fold"><div><p>Every launch gets its own market on Montra, open to anyone with a wallet on Elysium.</p></div></div>
         </div>
         <div class="prod-card">
-          <button aria-expanded="false">Earn<span class="chev"></span></button>
-          <div class="fold"><div><p>Supply liquidity to stock pools and collect a share of trading fees.</p></div></div>
+          <button aria-expanded="false">Track<span class="chev"></span></button>
+          <div class="fold"><div><p>Follow price, market cap and 24h change for every launch in the market list on this page.</p></div></div>
         </div>
       </div>
     </div>
@@ -372,23 +371,23 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
 <section class="center" id="work">
   <div class="wrap">
-    <h2 class="rv">Stocks in Three Steps</h2>
-    <p class="sub rv">No broker account and no market hours. All you need is a wallet on Elysium.</p>
+    <h2 class="rv">Launch in Three Steps</h2>
+    <p class="sub rv">No form and no code. All you need is an X account and a wallet on Elysium.</p>
     <div class="cards3">
       <article class="card rv">
         <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4" stroke="url(#g)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17h14v3H5z" fill="url(#g)"/></svg></div></div>
-        <div class="card-body"><h3>Connect</h3><p>Link your wallet on the Elysium network and fund it with stablecoins.</p></div>
+        <div class="card-body"><h3>Post</h3><p>Write a post on X with your token name, ticker and image, and tag Montrabot.</p></div>
       </article>
       <article class="card rv">
         <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="4" height="7" rx="1" fill="url(#g)"/><rect x="10" y="9" width="4" height="11" rx="1" fill="url(#g)"/><rect x="16" y="4" width="4" height="16" rx="1" fill="url(#g)"/></svg></div></div>
-        <div class="card-body"><h3>Trade</h3><p>Buy or sell stock tokens at the live feed price, any day and any hour.</p></div>
+        <div class="card-body"><h3>Launch</h3><p>Montrabot deploys the token on Elysium and replies with its contract address and Montra link.</p></div>
       </article>
       <article class="card rv">
         <div class="card-art"><div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" fill="url(#g)"/><rect x="13" y="13" width="7" height="7" rx="2" fill="url(#g)"/><rect x="4" y="13" width="7" height="7" rx="2" fill="url(#g)" opacity=".55"/></svg></div></div>
-        <div class="card-body"><h3>Hold</h3><p>Keep stock tokens in your own wallet, add them to a pool, or sell anytime.</p></div>
+        <div class="card-body"><h3>Trade</h3><p>The token trades on Montra straight away. Buy, sell, or share the link.</p></div>
       </article>
     </div>
     <a href="#faq" class="btn btn-solid after-cards rv">Learn More</a>
@@ -411,7 +410,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
           <path d="M46 16l26 9v23c0 18-11 31-26 39-15-8-26-21-26-39V25z" fill="none" stroke="rgba(151,252,228,.35)"/>
           <circle cx="46" cy="50" r="13" fill="url(#g)"/>
         </svg>
-        <small>Proof of Reserves</small>
+        <small>Non-Custodial</small>
       </div>
       <div class="audit rv"><div class="ph"><i></i>AUDITOR 05</div><small>Security Audit</small></div>
       <div class="audit rv"><div class="ph"><i></i>AUDITOR 06</div><small>Security Audit</small></div>
@@ -426,7 +425,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
       <article class="card principle rv">
         <div class="card-art"><div class="deco cross"></div>
           <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="url(#g)" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="url(#g)"/></svg></div></div>
-        <h3>Accuracy</h3>
+        <h3>Simplicity</h3>
       </article>
       <article class="card principle rv">
         <div class="card-art"><div class="deco dash"></div>
@@ -446,11 +445,11 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   <div class="wrap">
     <h2 class="rv">FAQ</h2>
     <div class="faq" style="text-align:left">
-      <div class="qa rv"><button aria-expanded="false">What is Montrabot?<span class="plus"></span></button><div class="fold"><div><p>Montrabot is a concept market for tokenized stocks on the Elysium network. It pairs stock tokens with a live price feed so that shares can be traded from a wallet.</p></div></div></div>
-      <div class="qa rv"><button aria-expanded="false">What are vStocks?<span class="plus"></span></button><div class="fold"><div><p>vStocks are tokens designed to follow the price of a listed stock. Holding one gives price exposure. It does not make you a shareholder, and prices can go down as well as up.</p></div></div></div>
-      <div class="qa rv"><button aria-expanded="false">Where do the prices come from?<span class="plus"></span></button><div class="fold"><div><p>The Price Feed combines quotes from several market sources and posts the result on Elysium. When stock exchanges are closed, tokens trade on the most recent price and spreads can widen.</p></div></div></div>
-      <div class="qa rv"><button aria-expanded="false">Can I trade at any time?<span class="plus"></span></button><div class="fold"><div><p>Yes. Markets on Montrabot stay open every hour of every day. You only need a wallet on Elysium and a little of the network token for fees.</p></div></div></div>
-      <div class="qa rv"><button aria-expanded="false">What is Proof of Reserves?<span class="plus"></span></button><div class="fold"><div><p>It is a public record that shows the assets held against the stock tokens in circulation, so anyone can check the backing onchain.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">What is Montrabot?<span class="plus"></span></button><div class="fold"><div><p>Montrabot is a bot that launches tokens on the Elysium network from a post on X. Every token it launches trades on Montra.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">How do I launch a token?<span class="plus"></span></button><div class="fold"><div><p>Post on X with the token name, ticker and image, and tag Montrabot. The bot deploys the token on Elysium and replies with the details.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">Where can I trade?<span class="plus"></span></button><div class="fold"><div><p>On Montra. Every token launched through Montrabot gets a market there, and the market list on this page shows live prices from Montra.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">What do I need?<span class="plus"></span></button><div class="fold"><div><p>An X account to launch. To trade, a wallet on Elysium with a little of the network token for fees.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">Is Montrabot part of Montra?<span class="plus"></span></button><div class="fold"><div><p>No. Montrabot is an independent project that builds on Montra. New tokens are risky and their price can fall to zero, so only use money you can afford to lose.</p></div></div></div>
     </div>
   </div>
 </section>
@@ -474,10 +473,10 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     <div class="foot">
       <div>
         <a href="#top" class="logo"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a><br>
-        <a href="#products" class="btn btn-solid">Trade Now</a>
+        <a href="#work" class="btn btn-solid">Launch a Token</a>
       </div>
-      <div><h4>Products</h4><ul><li><a href="#products">vStocks</a></li><li><a href="#ecosystem">Price Feed</a></li><li><a href="#ecosystem">Earn</a></li></ul></div>
-      <div><h4>Resources</h4><ul><li><a href="#faq">FAQ</a></li><li><a href="#faq">Documentation</a></li><li><a href="#faq">Whitepaper</a></li><li><a href="#security">Audits</a></li></ul></div>
+      <div><h4>Products</h4><ul><li><a href="#work">Launch on X</a></li><li><a href="#markets">Markets</a></li><li><a href="#products">Trade on Montra</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="#faq">FAQ</a></li><li><a href="#work">How it works</a></li><li><a href="#about">About</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="#top">About</a></li><li><a href="#top">Careers</a></li><li><a href="#top">Press</a></li><li><a href="#top">Brand</a></li></ul></div>
     </div>
     <div class="foot-bottom">
@@ -688,6 +687,18 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   prev.addEventListener('click', function(){ if (page > 1){ page--; load(); } });
   next.addEventListener('click', function(){ if (page < pages){ page++; load(); } });
   rows = SAMPLE; render(); useTop(SAMPLE); load();
+
+  // Headline stats from Montra. They stay as a dash if the request fails.
+  function compact(v){ return v == null ? '\u2014' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); }
+  fetch(MONTRA + '/api/stats')
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(st){
+      function pick(){ for (var i = 0; i < arguments.length; i++){ var v = num(st[arguments[i]]); if (v != null) return v; } return null; }
+      document.getElementById('stLaunch').textContent = compact(pick('launches', 'tokens', 'totalLaunches'));
+      document.getElementById('stVol').textContent = fmtVol(pick('volume24hUsd'));
+      document.getElementById('stHold').textContent = compact(pick('holders', 'totalHolders'));
+    })
+    .catch(function(){});
 
   // Wireframe sphere
   var c = document.getElementById('orb'), ctx = c.getContext('2d'), S = c.width, R = S * .36, ang = 0;
