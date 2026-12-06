@@ -44,7 +44,7 @@
     var a = String(t.address || '');
     return {s: String(t.symbol || t.name || '?').trim().slice(0, 12), n: String(t.name || '').trim().slice(0, 40), a: /^0x[0-9a-fA-F]{40}$/.test(a) ? a : '',
       px: usd(t.priceUsd, t.price), chg: num(t.change24hPct), mc: usd(t.marketCapUsd, t.marketCap), vol: usd(t.volume24hUsd, t.volume24h),
-      img: imgUrl(t), stage: String(g.stage || '')};
+      img: imgUrl(t), stage: String(g.stage || ''), creator: String(t.creator || '').toLowerCase()};
   }
   function getJSON(path){ return fetch(MONTRA + path).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
   var SAMPLE = [];
@@ -151,6 +151,10 @@
   if (lcGrid){
     (function(){
       var PER = 12;
+      // Launches shows only tokens deployed by Montrabot. Put the bot's deployer wallet here (the address
+      // Montra records as each token's creator). While it is empty, the section shows a "no launches yet" note.
+      var BOT_CREATOR = '';
+      var BOT = /^0x[0-9a-fA-F]{40}$/.test(BOT_CREATOR) ? BOT_CREATOR.toLowerCase() : '';
       var VIEWS = {'new': 'sort=new', mcap: 'sort=mcap', volume: 'sort=volume', graduated: 'stage=graduated&sort=mcap'};
       var tabs = $('lcTabs'), search = $('lcSearch'), prev = $('lcPrev'), next = $('lcNext'), info = $('lcPage'), src = $('lcSrc'), pager = $('lcPager');
       var view = 'mcap', page = 1, pages = 1, rows = [], isLive = false, timer = null, query = '', seq = 0;
@@ -187,13 +191,23 @@
       function render(){
         lcGrid.textContent = '';
         rows.forEach(function(r){ lcGrid.appendChild(card(r)); });
-        if (!rows.length) lcGrid.appendChild(el('div', 'mkt-empty', query ? 'No token matches that search.' : 'No tokens here right now.'));
+        if (!rows.length) lcGrid.appendChild(el('div', 'mkt-empty', query ? 'No Montrabot launch matches that search.' : 'No launches in this list yet.'));
         src.textContent = isLive ? '' : 'Sample tokens';
         pager.hidden = !!query;
         info.textContent = 'Page ' + page + ' of ' + pages;
         prev.disabled = page <= 1; next.disabled = page >= pages;
       }
       function fail(){ if (!isLive){ rows = SAMPLE; pages = 1; render(); } }
+      if (!BOT){
+        tabs.hidden = true; search.closest('.search').hidden = true; pager.hidden = true;
+        var none = el('div', 'lc-none');
+        none.appendChild(el('h3', '', 'No launches yet'));
+        none.appendChild(el('p', '', 'Tokens launched through Montrabot on X will show up here. Tag @Montra_Bot to launch the first one.'));
+        var go = el('a', 'btn btn-solid', 'Open @Montra_Bot on X'); go.href = 'https://x.com/Montra_Bot'; go.target = '_blank'; go.rel = 'noopener';
+        none.appendChild(go);
+        lcGrid.appendChild(none);
+        return;
+      }
       function load(){
         clearTimeout(timer);
         var mine = ++seq, req;
@@ -201,12 +215,12 @@
           req = /^0x[0-9a-fA-F]{40}$/.test(query)
             ? getJSON('/api/tokens/' + query.toLowerCase()).then(function(j){ return [j.token || j]; }, function(){ return []; })
             : getJSON('/api/directory/search?q=' + encodeURIComponent(query) + '&limit=24').then(list);
-          req.then(function(ts){ if (mine !== seq) return; rows = ts.map(norm); isLive = true; render(); }).catch(function(){ if (mine === seq) fail(); });
+          req.then(function(ts){ if (mine !== seq) return; rows = ts.map(norm).filter(function(r){ return r.creator === BOT; }); isLive = true; render(); }).catch(function(){ if (mine === seq) fail(); });
           return;
         }
-        getJSON('/api/tokens?' + VIEWS[view] + '&limit=' + PER + '&page=' + page).then(function(j){
+        getJSON('/api/tokens?' + VIEWS[view] + '&creator=' + BOT + '&limit=' + PER + '&page=' + page).then(function(j){
           if (mine !== seq) return;
-          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
+          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || 1);
           render();
           timer = setTimeout(load, 20000);
         }).catch(function(){ if (mine !== seq) return; fail(); timer = setTimeout(load, 30000); });
