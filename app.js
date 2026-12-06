@@ -155,7 +155,7 @@
       // Montra records as each token's creator). While it is empty, the section shows a "no launches yet" note.
       var BOT_CREATOR = '';
       var BOT = /^0x[0-9a-fA-F]{40}$/.test(BOT_CREATOR) ? BOT_CREATOR.toLowerCase() : '';
-      var VIEWS = {'new': 'sort=new', mcap: 'sort=mcap', volume: 'sort=volume', graduated: 'stage=graduated&sort=mcap'};
+      var VIEWS = {'new': 'sort=new', old: 'sort=old', mcap: 'sort=mcap', volume: 'sort=volume', graduated: 'stage=graduated&sort=mcap'};
       var tabs = $('lcTabs'), search = $('lcSearch'), prev = $('lcPrev'), next = $('lcNext'), info = $('lcPage'), src = $('lcSrc'), pager = $('lcPager');
       var view = 'mcap', page = 1, pages = 1, rows = [], isLive = false, timer = null, query = '', seq = 0;
       var COPY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.500" y="5.500" width="8" height="8" rx="1.500"/><path d="M10.500 5.500V4A1.500 1.500 0 009 2.500H4A1.500 1.500 0 002.500 4v5A1.500 1.500 0 004 10.500h1.500"/></svg>';
@@ -212,7 +212,7 @@
         if (query){
           req = /^0x[0-9a-fA-F]{40}$/.test(query)
             ? getJSON('/api/tokens/' + query.toLowerCase()).then(function(j){ return [j.token || j]; }, function(){ return []; })
-            : getJSON('/api/directory/search?q=' + encodeURIComponent(query) + '&limit=24').then(list);
+            : getJSON('/api/tokens?search=' + encodeURIComponent(query) + '&creator=' + BOT + '&limit=24').then(list);
           req.then(function(ts){ if (mine !== seq) return; rows = ts.map(norm).filter(function(r){ return r.creator === BOT; }); isLive = true; render(); }).catch(function(){ if (mine === seq) fail(); });
           return;
         }

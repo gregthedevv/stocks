@@ -427,3 +427,15 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   .cmd-table div{grid-template-columns:1fr;gap:4px}
 }
 .doc p+ul,.doc p+ol{margin-top:10px}
+
+/* Docs: fuller layout */
+.doc h3{font-size:15px;font-weight:400;color:var(--text);margin:22px 0 8px}
+.doc h2+h3{margin-top:4px}
+.doc h3+p,.doc h3+ul,.doc h3+ol{margin-top:0}
+.doc .cmd-table+p,.doc .cmd-table+ul,.doc p+.cmd-table{margin-top:14px}
+.cmd-table b{font-weight:400;color:var(--text)}
+.cmd-table.two div{grid-template-columns:minmax(0,1fr) auto}
+.cmd-table .ok{color:#6fd39a}
+.cmd-table .warn{color:#f5c542}
+.toc{max-height:calc(100vh - 110px);overflow-y:auto}
+@media (max-width:820px){.toc{max-height:none}.cmd-table.two div{grid-template-columns:minmax(0,1fr) auto}}

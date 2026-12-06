@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -58,88 +58,305 @@
 <div class="wrap">
   <div class="page-head">
     <h1>Docs</h1>
-    <p>How Montrabot works: launching a token from X, the pairs it trades against, and the wallet and terminal.</p>
+    <p>Everything about Montrabot in one place: launching a token from X, how it trades on Montra, pairs, fees, the wallet and the terminal.</p>
   </div>
   <div class="docs">
     <nav class="toc" aria-label="On this page">
       <a href="#overview">Overview</a>
-      <a href="#launch">Launch a token</a>
+      <a href="#status">What is live</a>
+      <a href="#quickstart">Quick start</a>
+      <a href="#launch">Launching a token</a>
+      <a href="#settings">Launch settings</a>
+      <a href="#fixed">What is fixed forever</a>
+      <a href="#trading">How a token trades</a>
+      <a href="#graduation">Graduation and the LP line</a>
+      <a href="#fees">Fees</a>
       <a href="#pairs">Pairs</a>
-      <a href="#pages">Launches and Markets</a>
+      <a href="#site">Using this site</a>
       <a href="#wallet-doc">Wallet</a>
       <a href="#terminal-doc">Terminal</a>
-      <a href="#network">Network</a>
+      <a href="#elysium">Getting on Elysium</a>
+      <a href="#safety">Staying safe</a>
+      <a href="#faq-doc">FAQ</a>
+      <a href="#glossary">Glossary</a>
       <a href="#risks">Risks</a>
+      <a href="#sources">Sources</a>
     </nav>
     <article class="doc">
+
       <section id="overview">
         <h2>Overview</h2>
-        <p>Montrabot is a bot on X that launches tokens on the Elysium network. You post, the bot deploys the token, and the token trades on Montra, the token market on Elysium.</p>
-        <p>Montrabot is an independent project. It is not operated or endorsed by Montra or Elysium.</p>
+        <p>Montrabot is a bot on X that launches tokens on the Elysium network. You post, the bot deploys the token through Montra, and the token trades on Montra from its first block.</p>
+        <p>Three names come up throughout these docs:</p>
+        <ul>
+          <li><b>Montrabot</b> is this project: the bot on X and this website.</li>
+          <li><b>Montra</b> is the token launchpad and market on Elysium where every launch lives and trades.</li>
+          <li><b>Elysium</b> is the network itself, built by Kinetiq for the Hyperliquid ecosystem. It uses HYPE for gas and settles to HyperEVM.</li>
+        </ul>
+        <p>Montrabot is an independent project. It is not operated or endorsed by Montra or Elysium. Everything said here about Montra comes from Montra's own public docs, linked under <a href="#sources">Sources</a>.</p>
       </section>
-      <section id="launch">
-        <h2>Launch a token</h2>
+
+      <section id="status">
+        <h2>What is live</h2>
+        <div class="cmd-table two">
+          <div><b>This website</b><span class="ok">Live</span></div>
+          <div><b>Markets page</b><span class="ok">Live, data from Montra</span></div>
+          <div><b>Launches list</b><span class="ok">Live, empty until the first launch</span></div>
+          <div><b>Sign in with X</b><span class="warn">Not live yet</span></div>
+          <div><b>Wallet</b><span class="warn">Not live yet</span></div>
+          <div><b>Terminal</b><span class="warn">Not live yet</span></div>
+        </div>
+        <p>Parts marked <i>Not live yet</i> are described so you know what is coming. They do not work today, and nothing on those pages moves funds.</p>
+      </section>
+
+      <section id="quickstart">
+        <h2>Quick start</h2>
         <ol>
-          <li><b>Post on X.</b> Write a post with your token name, ticker and an image, and tag <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a>.</li>
-          <li><b>Montrabot deploys it.</b> The bot creates the token on Elysium through Montra and replies with the contract address and its Montra link.</li>
-          <li><b>It trades right away.</b> The token has a market on Montra from the moment it is live.</li>
+          <li><b>Follow <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a></b> on X so you can find its replies.</li>
+          <li><b>Post your launch.</b> Write a post with your token name, ticker and an image, and tag the bot.</li>
+          <li><b>Wait for the reply.</b> The bot answers with the contract address and the token's Montra link.</li>
+          <li><b>Trade.</b> The token has a market on Montra straight away. It also appears under Launches on this site.</li>
         </ol>
+      </section>
+
+      <section id="launch">
+        <h2>Launching a token</h2>
+        <h3>What you give the bot</h3>
+        <ul>
+          <li><b>Name:</b> the full name, such as <i>Mint Otter</i>.</li>
+          <li><b>Ticker:</b> the short symbol, such as <i>OTTER</i>.</li>
+          <li><b>Image:</b> attached to the post. It becomes the token's picture.</li>
+        </ul>
         <p class="eg-label">Example post</p>
         <pre class="eg">@Montra_Bot launch
 name: Mint Otter
 ticker: OTTER
 [image attached]</pre>
-        <p>On this site, <b>Launch a Token</b> asks you to sign in with X first.</p>
+        <h3>What happens next</h3>
+        <ol>
+          <li>The bot reads the post and checks that the name, ticker and image are there.</li>
+          <li>It sends one transaction to Montra. That single transaction creates the token, opens its pool and locks the liquidity.</li>
+          <li>It replies to your post with the contract address and the Montra link.</li>
+        </ol>
+        <h3>Cost</h3>
+        <p>Every launch needs gas, paid in HYPE. Montra may also charge a launch fee when one is set, shown before the transaction is signed. Montra's docs give no fixed amount for either.</p>
+        <h3>On this site</h3>
+        <p><b>Launch a Token</b> on the home page asks you to sign in with X first.</p>
       </section>
+
+      <section id="settings">
+        <h2>Launch settings</h2>
+        <p>Montra lets a launch set the options below. Which of them Montrabot sets for you, and its defaults, will be listed here before the bot goes live.</p>
+        <div class="cmd-table">
+          <div><b>Pair</b><span>HYPE, or another asset Montra lists. It is the token's pair for life. See <a href="#pairs">Pairs</a>.</span></div>
+          <div><b>Supply</b><span>Any whole number from 1 billion to 1 quadrillion tokens, with 18 decimals.</span></div>
+          <div><b>Fee tier</b><span>1%, 2%, 3%, 5% or 10% of every trade.</span></div>
+          <div><b>Fee recipient</b><span>One wallet, a split between 2 to 4 recipients, or the token's holders.</span></div>
+          <div><b>Anti-snipe fee</b><span>Optional, on pairs that offer it. See <a href="#fees">Fees</a>.</span></div>
+          <div><b>First buy</b><span>Optional. Made in the same transaction as the launch, at the pool's normal fee.</span></div>
+        </div>
+        <p>The opening market cap is the same whatever supply is chosen. Montra aims it at about $3.5k.</p>
+      </section>
+
+      <section id="fixed">
+        <h2>What is fixed forever</h2>
+        <p>A launch cannot be edited afterwards. Check your post before you send it.</p>
+        <ul>
+          <li>Name, ticker, picture, description and links.</li>
+          <li>The pair, the opening price and both milestones.</li>
+          <li>The fee split.</li>
+        </ul>
+        <p>The pool fee is the one thing that can move, and only downward: the address that receives the creator's share can lower it to its tier's floor, never raise it.</p>
+      </section>
+
+      <section id="trading">
+        <h2>How a token trades</h2>
+        <ul>
+          <li><b>Its own pool.</b> Each token trades in its own Uniswap v4 pool on Elysium, from the first block.</li>
+          <li><b>All supply in the pool.</b> The whole supply is placed in the pool as one position, from the opening price upward. Buys move the price up through it.</li>
+          <li><b>Locked liquidity.</b> That position is locked for good. Montra's docs say the contract has no way to take it out.</li>
+          <li><b>No bonding curve, no migration.</b> The pool a token launches in is its market for life.</li>
+          <li><b>A plain token.</b> No owner, no mint, no transfer tax, no pause and no blacklist. There is no team, presale or vesting allocation.</li>
+          <li><b>Supply only falls.</b> Nothing can be minted after launch. Supply goes down through burns.</li>
+        </ul>
+        <p>Market caps on this site are shown in dollars, worked out from the token's price in its pair and the pair's own dollar price.</p>
+      </section>
+
+      <section id="graduation">
+        <h2>Graduation and the LP line</h2>
+        <p>Every pool has two price milestones, fixed at launch in the pair's own units.</p>
+        <div class="cmd-table">
+          <div><b>Graduation</b><span>16.8 times the opening price. From a $3.5k opening that is about $58.7k market cap.</span></div>
+          <div><b>LP line</b><span>142.6 times the opening price, about $499k from the same opening.</span></div>
+        </div>
+        <ul>
+          <li><b>Graduation changes only the status.</b> No fee changes and nothing migrates. Lists such as <i>About to graduate</i> and <i>Graduated</i> sort by it.</li>
+          <li><b>The LP line switches on a fee for outside liquidity providers.</b> The price has to stay past the line for up to 10 minutes in total. Montra marks this part experimental.</li>
+          <li><b>The dollar figures move.</b> The lines are fixed in the pair's asset, so their dollar value follows the pair's price.</li>
+          <li><b>Once reached, a milestone is never undone.</b></li>
+        </ul>
+        <p>On the Markets page, <i>About to graduate</i> lists tokens closing in on the first line, and <i>Graduated</i> lists those past it.</p>
+      </section>
+
+      <section id="fees">
+        <h2>Fees</h2>
+        <ul>
+          <li><b>One fee per trade.</b> Each pool charges a single fee from five tiers: 1%, 2%, 3%, 5% or 10%. It is paid in the pair's asset.</li>
+          <li><b>Creator's share.</b> Paid to a wallet, a split, or the token's holders, as chosen at launch.</li>
+          <li><b>Protocol's share.</b> Montra uses it to buy back and burn MONTRA and to fund its treasury and stakers.</li>
+          <li><b>It can only go down.</b> A pool's fee can be lowered to its tier's floor but never raised.</li>
+        </ul>
+        <h3>Anti-snipe fee</h3>
+        <p>A pool may charge buyers more in its first seconds or minutes. The extra fee starts at 99% and falls in a straight line to the pool's normal fee over the chosen window: 5, 10 or 30 seconds, or 1, 5, 15 or 30 minutes. Sells never pay it. Check the fee shown before you buy a token that has only just launched.</p>
+      </section>
+
       <section id="pairs">
         <h2>Pairs</h2>
-        <p>Every token on Montra is quoted in another asset, called its pair. The price you see is worked out from the pair's own price.</p>
-        <ul>
-          <li><b>HYPE</b> is the gas token of Elysium and the most used pair.</li>
-          <li><b>KNTQ</b> and <b>MONTRA</b> are the other common pairs.</li>
-          <li><b>wQQQx, wNVDAx, wSPYx, EQTSLA, EQANT, EQSPCX, ANT3L, NVDA3L</b> are further pairs listed on Montra.</li>
-        </ul>
-        <p>On the Markets page you can filter the list by pair.</p>
+        <p>Every token on Montra is paired with one asset for life and priced in it. Montra lists eleven.</p>
+        <div class="cmd-table">
+          <div><b>HYPE</b><span>Elysium's gas coin. The most used pair.</span></div>
+          <div><b>KNTQ</b><span>Kinetiq's token, bridged from HyperEVM.</span></div>
+          <div><b>MONTRA</b><span>Montra's own token, itself paired with KNTQ.</span></div>
+          <div><b>EQTSLA</b><span>Tokenized Tesla share, from EQX.</span></div>
+          <div><b>EQSPCX</b><span>Tokenized SpaceX share, from EQX.</span></div>
+          <div><b>EQANT</b><span>Tokenized Anthropic share, from EQX. No anti-snipe fee on this pair.</span></div>
+          <div><b>wNVDAx</b><span>Wrapped NVIDIA xStock, issued by Backed.</span></div>
+          <div><b>wSPYx</b><span>Wrapped S&amp;P 500 ETF xStock, issued by Backed.</span></div>
+          <div><b>wQQQx</b><span>Wrapped Nasdaq-100 ETF xStock, issued by Backed.</span></div>
+          <div><b>NVDA3L</b><span>About 3 times long NVIDIA, issued by Bounce.</span></div>
+          <div><b>ANT3L</b><span>About 3 times long Anthropic, issued by Bounce.</span></div>
+        </div>
+        <p>A token paired with a stock or a leveraged asset moves with that asset as well as with its own trading. If the pair falls, the token's dollar price falls with it.</p>
       </section>
-      <section id="pages">
-        <h2>Launches and Markets</h2>
+
+      <section id="site">
+        <h2>Using this site</h2>
+        <h3>Launches</h3>
+        <p>The home page lists only tokens launched through Montrabot. It reads <i>No launches yet</i> until the first one exists, then shows a card per token with its picture, market cap, 24h volume, 24h change and contract address. Sort by Newest, Oldest, Highest MCap, 24h Volume or Graduated, or search by name, ticker or address.</p>
+        <h3>Markets</h3>
+        <p>The Markets page lists every token on Montra, ten per page, with price, 24h change and market cap.</p>
         <ul>
-          <li><b>Launches</b> on the home page lists only tokens launched through Montrabot. It reads <i>No launches yet</i> until the first one exists.</li>
-          <li><b>Markets</b> lists every token on Montra with its price, 24h change and market cap. Use the tabs for Trending, New, About to graduate and Graduated.</li>
+          <li><b>Tabs:</b> Trending, New, About to graduate, Graduated.</li>
+          <li><b>Pair filter:</b> show only tokens quoted in one pair.</li>
         </ul>
-        <p>Prices and figures on both pages come from Montra and refresh on their own.</p>
+        <p>Both pages read Montra's public data and refresh on their own.</p>
       </section>
+
       <section id="wallet-doc">
         <h2>Wallet <span class="status">Not live yet</span></h2>
-        <p>Each X account will get its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page will show your address, your balances, deposits and withdrawals, and your activity.</p>
-        <p>Montrabot signs you in only through X's own login page. It never asks for your X password or a wallet key.</p>
+        <p>Each X account will get its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page will show:</p>
+        <ul>
+          <li><b>Your address</b>, with a copy button.</li>
+          <li><b>Balances:</b> HYPE for gas and every token the wallet holds, priced from Montra.</li>
+          <li><b>Deposit and withdraw:</b> send HYPE in, and withdraw to any address you control.</li>
+          <li><b>Activity:</b> each launch, swap and transfer.</li>
+        </ul>
+        <p>A Montrabot wallet is created and held for you by the service, so treat it like an exchange balance. Keep only what you plan to trade in it, and withdraw the rest to a wallet whose keys you hold.</p>
       </section>
+
       <section id="terminal-doc">
         <h2>Terminal <span class="status">Not live yet</span></h2>
-        <p>The Terminal lets you swap and send tokens by typing what you want. Orders run from your Montrabot wallet and trade on Montra. Each order shows a quote and waits for your <b>yes</b> before it is sent.</p>
+        <p>The Terminal lets you swap and send tokens by typing what you want. Orders run from your Montrabot wallet and trade on Montra.</p>
         <div class="cmd-table">
           <div><code>swap 1 HYPE to MONTRA</code><span>Trade one token for another.</span></div>
           <div><code>send 250 MONTRA to 0x...</code><span>Transfer a token to any address.</span></div>
           <div><code>balance</code><span>List what your wallet holds.</span></div>
           <div><code>price MONTRA</code><span>Show price, market cap and 24h volume.</span></div>
         </div>
-      </section>
-      <section id="network">
-        <h2>Network</h2>
         <ul>
-          <li><b>Network:</b> Elysium</li>
-          <li><b>Chain ID:</b> 99901</li>
-          <li><b>Gas token:</b> HYPE</li>
-          <li><b>Token market:</b> Montra</li>
+          <li><b>Every order is confirmed.</b> The bot shows a quote and waits for your <b>yes</b> before it sends anything.</li>
+          <li><b>Transfers cannot be reversed.</b> Check the address before you confirm a send.</li>
+          <li><b>Fees apply.</b> Each swap pays the pool's fee and a little HYPE for gas.</li>
         </ul>
-        <p>You need a little HYPE on Elysium to pay network fees for swaps and transfers.</p>
       </section>
+
+      <section id="elysium">
+        <h2>Getting on Elysium</h2>
+        <div class="cmd-table two">
+          <div><b>Network</b><span>Elysium</span></div>
+          <div><b>Chain ID</b><span>99901</span></div>
+          <div><b>Gas token</b><span>HYPE</span></div>
+          <div><b>Settles to</b><span>HyperEVM</span></div>
+        </div>
+        <h3>Getting HYPE onto Elysium</h3>
+        <ol>
+          <li><b>Bring HYPE to HyperEVM.</b> Montra's docs list a few routes: bridge with Relay from chains such as Base, Arbitrum, Ethereum, Optimism, BNB Chain or Polygon, move spot HYPE from the Hyperliquid app, or withdraw HYPE on the HyperEVM network from an exchange.</li>
+          <li><b>Deposit into Elysium's bridge</b> from your wallet on HyperEVM. Deposits usually land in under a minute, and the same address holds the funds on Elysium.</li>
+        </ol>
+        <ul>
+          <li>Do not deposit from a smart wallet or a delegated account.</li>
+          <li>Do not send from an exchange straight to the bridge.</li>
+          <li>Keep a little HYPE on HyperEVM too. It pays the gas there.</li>
+          <li>Withdrawing back to HyperEVM takes about a day.</li>
+        </ul>
+      </section>
+
+      <section id="safety">
+        <h2>Staying safe</h2>
+        <ul>
+          <li><b>Check the contract address.</b> Montra does not check names, pictures or links, so anyone can launch a token that copies another one. The address is the only thing that cannot be faked.</li>
+          <li><b>Use the real accounts.</b> The bot is <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a> and this site is <b>montrabot.xyz</b>.</li>
+          <li><b>Never share a seed phrase or private key.</b> Montrabot signs you in only through X's own login page and never asks for a key or your X password.</li>
+          <li><b>Be careful right after a launch.</b> A pool with an anti-snipe fee charges buyers far more in its first moments.</li>
+          <li><b>Start small.</b> Try a small amount before a large one.</li>
+        </ul>
+      </section>
+
+      <section id="faq-doc">
+        <h2>FAQ</h2>
+        <h3>Is Montrabot part of Montra?</h3>
+        <p>No. Montrabot is an independent project that builds on Montra.</p>
+        <h3>Can I change my token after launch?</h3>
+        <p>No. Name, ticker, picture, links, pair and fee split are fixed at launch.</p>
+        <h3>Can the liquidity be pulled?</h3>
+        <p>Montra's docs say the launch liquidity is locked permanently and the contract has no function to remove it.</p>
+        <h3>Does graduating move my token somewhere else?</h3>
+        <p>No. Graduation is a price line in the same pool. Only the status changes.</p>
+        <h3>Why does my token's dollar price move when nobody trades it?</h3>
+        <p>Its price is set in its pair. When the pair's dollar price moves, the token's dollar price moves with it.</p>
+        <h3>Where do the numbers on this site come from?</h3>
+        <p>From Montra's public data. This site does not set or change any price.</p>
+        <h3>Why is Launches empty?</h3>
+        <p>It shows only tokens launched through Montrabot, and none exist yet.</p>
+        <h3>When do sign-in, the wallet and the terminal go live?</h3>
+        <p>No date is set. The <a href="#status">What is live</a> table is updated as each part opens.</p>
+      </section>
+
+      <section id="glossary">
+        <h2>Glossary</h2>
+        <div class="cmd-table">
+          <div><b>CA</b><span>Contract address. The unique address of a token.</span></div>
+          <div><b>Pair</b><span>The asset a token is priced in and traded against.</span></div>
+          <div><b>MCap</b><span>Market cap. Price times total supply.</span></div>
+          <div><b>Gas</b><span>The network fee for a transaction. On Elysium it is paid in HYPE.</span></div>
+          <div><b>Pool</b><span>The onchain market where a token trades.</span></div>
+          <div><b>Graduation</b><span>The first price milestone, at 16.8 times the opening price.</span></div>
+          <div><b>LP line</b><span>The second milestone, at 142.6 times the opening price.</span></div>
+          <div><b>Anti-snipe fee</b><span>A higher buy fee in a pool's first moments, falling to the normal fee.</span></div>
+          <div><b>Burn</b><span>Destroying tokens so supply falls for good.</span></div>
+        </div>
+      </section>
+
       <section id="risks">
         <h2>Risks</h2>
         <p>Blockchain transactions may be irreversible. Tokens and liquidity positions can be volatile or lose all value. Montrabot provides no warranties or financial advice.</p>
-        <p>New tokens are especially risky. Anyone can launch one, and a ticker or image can copy an existing project. Check the contract address before you trade.</p>
-        <p>Questions go to <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot on X</a>.</p>
+        <p>New tokens are especially risky. Most lose value, and a ticker or image can copy an existing project. Only use money you can afford to lose.</p>
+        <p>Questions go to <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a> on X.</p>
       </section>
+
+      <section id="sources">
+        <h2>Sources</h2>
+        <p>The details about Montra and Elysium on this page were taken from Montra's public docs, read on 7 December 2026. Montra can change its rules, so check there for the current version.</p>
+        <ul>
+          <li><a href="https://montramarkets.xyz/docs" target="_blank" rel="noopener">Montra docs: overview</a></li>
+          <li><a href="https://montramarkets.xyz/docs/launching" target="_blank" rel="noopener">Launching a token</a></li>
+          <li><a href="https://montramarkets.xyz/docs/quotes" target="_blank" rel="noopener">Quote assets</a></li>
+          <li><a href="https://montramarkets.xyz/docs/trading" target="_blank" rel="noopener">Trading and the pool</a></li>
+          <li><a href="https://montramarkets.xyz/docs/elysium" target="_blank" rel="noopener">Getting on Elysium</a></li>
+          <li><a href="https://montramarkets.xyz/docs/api" target="_blank" rel="noopener">Public API</a></li>
+        </ul>
+      </section>
+
     </article>
   </div>
 </div>
@@ -161,6 +378,6 @@ ticker: OTTER
     </div>
   </div>
 </footer>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
