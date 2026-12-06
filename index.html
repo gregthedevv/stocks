@@ -153,7 +153,7 @@ img.orb-logo{width:104px;height:104px}
 .chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
 .chain{width:clamp(30px,6vw,42px);aspect-ratio:1;border-radius:11px;border:1px solid var(--line-strong);background:var(--bg-2);display:grid;place-items:center;box-shadow:0 0 18px rgba(80,210,193,.12)}
 .chain svg{width:52%;height:52%}
-.chain b{font-size:clamp(7px,1.45vw,10px);font-weight:500;letter-spacing:.02em;line-height:1;color:var(--c)}
+.chain b{font-size:clamp(6px,1.25vw,9px);font-weight:500;letter-spacing:.02em;line-height:1;color:var(--c)}
 .lines{display:block;width:100%;height:clamp(150px,26vw,240px)}
 .lines path{fill:none;stroke:var(--accent-2);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.75;stroke-dasharray:1;stroke-dashoffset:0}
 .lines.draw path{animation:draw 2.2s ease forwards}
@@ -636,11 +636,11 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   for (var si = 1; si <= 10; si++) SAMPLE.push({s: 'TKN' + si, n: 'Sample token', a: '', px: 1 / (si * si * 40), chg: (si % 3 - 1) * 1.7 + si / 10, mc: 9e6 / si, vol: 4e5 / si, img: null});
 
   // Badge: ticker text, replaced by the token's own image when one loads.
-  function setBadge(box, t){
+  function setBadge(box, t, len){
     box.textContent = '';
     box.classList.remove('has-logo');
     box.style.setProperty('--c', color(t.s));
-    box.appendChild(el('b', '', t.s.slice(0, 4)));
+    box.appendChild(el('b', '', t.s.slice(0, len || 4)));
     if (!t.img) return;
     var img = new Image();
     img.className = 'lg'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
@@ -657,7 +657,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     var key = list2.map(function(t){ return t.a + t.s; }).join('|');
     if (key !== topKey){
       topKey = key;
-      chainEls.forEach(function(c, i){ if (list2[i]) setBadge(c, list2[i]); });
       var w = list2.slice(0, 6).map(function(t){ return '$' + t.s; });
       if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); }
     }
@@ -726,6 +725,17 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     pair = b.dataset.quote; press(pairsEl, b); refresh();
   });
   drawPairs();
+
+  // Icon row: the pair tokens. A pair shows its image when Montra has one for it, otherwise its ticker.
+  chainEls.forEach(function(c, i){
+    var q = PAIRS[i]; if (!q) return;
+    setBadge(c, {s: q[0], img: null}, 6);
+    if (/^0x0{40}$/.test(q[1])) return;
+    fetch(MONTRA + '/api/tokens/' + q[1])
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ var u = imgUrl(j.token || j); if (u) setBadge(c, {s: q[0], img: u}, 6); })
+      .catch(function(){});
+  });
 
   rows = SAMPLE; render(); useTop(SAMPLE); load();
 
