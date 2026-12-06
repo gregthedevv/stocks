@@ -326,6 +326,10 @@
     })();
   }
 
+  /* ---------- wallet page: say why sign-in is needed when sent here by Launch a Token ---------- */
+  var need = $('signinNeed');
+  if (need){ try { if (new URLSearchParams(location.search).get('next') === 'launch') need.hidden = false; } catch (e) {} }
+
   /* ---------- terminal page: the input stays off until sign-in exists ---------- */
   var termForm = $('termForm');
   if (termForm) termForm.addEventListener('submit', function(e){ e.preventDefault(); });

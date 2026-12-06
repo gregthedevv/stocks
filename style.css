@@ -380,3 +380,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
 /* Sphere stands alone now that the product cards are gone */
 .eco{padding-bottom:30px}
+
+.panel .need{color:#f5c542;border:1px solid rgba(245,197,66,.45);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px}
+.need[hidden]{display:none}
