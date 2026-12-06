@@ -442,6 +442,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
 /* Display face for page titles */
 h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif;font-weight:600;letter-spacing:-.03em;line-height:1.05}
-.hero h1{font-size:clamp(36px,8.6vw,64px);max-width:14ch;margin:0 auto}
+.hero h1{font-size:clamp(36px,8.6vw,64px);max-width:none;margin:0 auto}
 .page-head h1{font-weight:600}
 .hl{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
