@@ -143,7 +143,8 @@ img.orb-logo{width:104px;height:104px}
 .pairs{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px;padding-bottom:2px}
 .pairs::-webkit-scrollbar{display:none}
 .pairs-label{flex:none;font-size:11px;color:var(--muted);margin-right:2px}
-.chip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.chip img{width:16px;height:16px;border-radius:50%;object-fit:cover}
 .chip:hover{color:var(--text);border-color:var(--line-strong)}
 .chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:rgba(151,252,228,.1)}
 .mkt-empty{padding:26px 16px;text-align:center;font-size:12.5px;color:var(--muted)}
@@ -588,6 +589,9 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   var VIEWS = {trending: 'sort=trending', 'new': 'sort=new', graduating: 'stage=graduating&sort=progress', graduated: 'stage=graduated&sort=trending'};
   // Quote assets (pairs) on Montra. The list is refreshed from Montra's stats when the page loads.
   var PAIRS = [['HYPE','0x0000000000000000000000000000000000000000'],['KNTQ','0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0'],['wQQQx','0x9039ebd84ee2a0e198eb265e692390762995872c'],['MONTRA','0x063f7cc5339f92a5fd7baf3d22233044fda1f327'],['wNVDAx','0x11265018bf2d5a99fb71efae73ad670203c1df44'],['wSPYx','0x437c847644ff22cbcf0ea56896aa25504aad93b4'],['EQTSLA','0x7559191f12413d122493fe43de6d0b4544c6579f'],['EQANT','0x529f5b123d6782f0a09f59587bc87d86adc65652'],['EQSPCX','0x8264c91cedfe6cc078116083d5a3e198c16b1898'],['ANT3L','0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83'],['NVDA3L','0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5']];
+  // Pair logos kept with the site. Other pairs use Montra's image when it has one.
+  var PAIR_IMG = {HYPE: 'pairs/hype.png', KNTQ: 'pairs/kntq.png', wQQQx: 'pairs/wqqqx.png', wNVDAx: 'pairs/wnvdax.png', wSPYx: 'pairs/wspyx.png', EQANT: 'pairs/eqant.png', EQSPCX: 'pairs/eqspcx.png'};
+  var ICON_ROW = ['HYPE', 'KNTQ', 'wQQQx', 'MONTRA', 'wNVDAx', 'wSPYx', 'EQANT', 'EQSPCX'];
   var view = 'trending', pair = '';
   var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
   var mBody = document.getElementById('mktBody'), mSrc = document.getElementById('mktSrc'), mPage = document.getElementById('mktPage');
@@ -716,7 +720,9 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     pairsEl.textContent = '';
     pairsEl.appendChild(el('span', 'pairs-label', 'Pair'));
     [['All', '']].concat(PAIRS).forEach(function(q){
-      var b = el('button', 'chip', q[0]); b.type = 'button'; b.dataset.quote = q[1]; b.setAttribute('aria-pressed', q[1] === pair);
+      var b = el('button', 'chip'); b.type = 'button';
+      if (PAIR_IMG[q[0]]){ var ci = new Image(); ci.alt = ''; ci.src = PAIR_IMG[q[0]]; ci.onerror = function(){ this.remove(); }; b.appendChild(ci); }
+      b.appendChild(document.createTextNode(q[0])); b.dataset.quote = q[1]; b.setAttribute('aria-pressed', q[1] === pair);
       pairsEl.appendChild(b);
     });
   }
@@ -726,14 +732,15 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   });
   drawPairs();
 
-  // Icon row: the pair tokens. A pair shows its image when Montra has one for it, otherwise its ticker.
+  // Icon row: the pair tokens, each with its logo. A pair without a logo shows its ticker.
   chainEls.forEach(function(c, i){
-    var q = PAIRS[i]; if (!q) return;
-    setBadge(c, {s: q[0], img: null}, 6);
-    if (/^0x0{40}$/.test(q[1])) return;
+    var sym = ICON_ROW[i]; if (!sym) return;
+    var q = PAIRS.filter(function(x){ return x[0] === sym; })[0];
+    setBadge(c, {s: sym, img: PAIR_IMG[sym] || null}, 6);
+    if (PAIR_IMG[sym] || !q || /^0x0{40}$/.test(q[1])) return;
     fetch(MONTRA + '/api/tokens/' + q[1])
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ var u = imgUrl(j.token || j); if (u) setBadge(c, {s: q[0], img: u}, 6); })
+      .then(function(j){ var u = imgUrl(j.token || j); if (u){ PAIR_IMG[sym] = u; setBadge(c, {s: sym, img: u}, 6); drawPairs(); } })
       .catch(function(){});
   });
 
