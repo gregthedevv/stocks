@@ -331,27 +331,27 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   <div class="wrap">
     <div class="unlocks" id="unlocks">
       <div class="live-head">
-        <div class="live-title">Stock Unlocks <small>10 tokens</small></div>
+        <div class="live-title">Token Unlocks <small>10 tokens</small></div>
         <div class="arrows">
           <span class="page-info" id="unPos">1 / 10</span>
           <button class="arrow" id="unPrev" aria-label="Previous tokens">&larr;</button>
           <button class="arrow" id="unNext" aria-label="Next tokens">&rarr;</button>
         </div>
       </div>
-      <p class="unlock-meta">Each stock opens when the Vexel token reaches a market cap target. Token market cap: <b id="unMcap">Not launched</b></p>
-      <div class="track" id="unTrack" tabindex="0" aria-label="Stock unlocks"></div>
+      <p class="unlock-meta">Each token opens when the Vexel token reaches a market cap target. Token market cap: <b id="unMcap">Not launched</b></p>
+      <div class="track" id="unTrack" tabindex="0" aria-label="Token unlocks"></div>
     </div>
     <div class="live" id="markets">
       <div class="live-head">
         <div class="live-title"><span class="dot"></span>Live Markets <small id="mktSrc">Loading</small></div>
         <div class="arrows">
           <span class="page-info" id="mktPage"></span>
-          <button class="arrow" id="tokPrev" aria-label="Previous 10 markets">&larr;</button>
-          <button class="arrow" id="tokNext" aria-label="Next 10 markets">&rarr;</button>
+          <button class="arrow" id="tokPrev" aria-label="Previous 10 tokens">&larr;</button>
+          <button class="arrow" id="tokNext" aria-label="Next 10 tokens">&rarr;</button>
         </div>
       </div>
       <div class="mkt">
-        <div class="mrow head"><span>#</span><span>Token</span><span>Price</span><span>24h</span><span class="vol">24h Volume</span></div>
+        <div class="mrow head"><span>#</span><span>Token</span><span>Price</span><span>24h</span><span class="vol">Market Cap</span></div>
         <div id="mktBody"></div>
       </div>
     </div>
@@ -383,19 +383,19 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   <div class="diamond" aria-hidden="true"></div>
   <div class="wrap">
     <div class="chains" aria-hidden="true">
-      <div class="chain"><b style="--c:#d9cfc9">AAPL</b></div>
-      <div class="chain"><b style="--c:#ff5a4a">TSLA</b></div>
-      <div class="chain"><b style="--c:#8fd14f">NVDA</b></div>
-      <div class="chain"><b style="--c:#58c7ff">MSFT</b></div>
-      <div class="chain"><b style="--c:#ffa94d">AMZN</b></div>
-      <div class="chain"><b style="--c:#f5c542">GOOGL</b></div>
-      <div class="chain"><b style="--c:#6aa8ff">META</b></div>
-      <div class="chain"><b style="--c:#ff4a5c">NFLX</b></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
+      <div class="chain"></div>
     </div>
     <svg class="lines" id="lines" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <span class="pill">vStocks</span>
-    <h2>Trade Stocks Onchain as <span class="type" id="type">vAAPL</span><span class="caret"></span></h2>
-    <p class="sub">Prices from many markets flow into one onchain feed, so each stock token follows its share price.</p>
+    <span class="pill">Montra</span>
+    <h2>Trade Elysium Tokens like <span class="type" id="type">$TKN1</span><span class="caret"></span></h2>
+    <p class="sub">Tokens launched on Montra appear here with their live price on the Elysium network.</p>
   </div>
 </section>
 
@@ -585,8 +585,9 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   }
 
   // Typewriter
-  var typeEl = document.getElementById('type'), words = ['vAAPL', 'vTSLA', 'vNVDA', 'vMSFT'], wi = 0, ci = words[0].length, del = true;
+  var typeEl = document.getElementById('type'), words = ['$TKN1'], wi = 0, ci = words[0].length, del = true;
   function tick(){
+    if (wi >= words.length) wi = 0;
     var w = words[wi];
     ci += del ? -1 : 1;
     typeEl.textContent = w.slice(0, ci);
@@ -597,51 +598,101 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   }
   if (!reduce) setTimeout(tick, 1800);
 
-  // Stock logos: loaded from Hyperliquid's own coin icons. If one fails to load, the ticker badge stays.
-  var LOGO_BASE = 'https://app.hyperliquid.xyz/coins/', badLogo = {};
-  function addLogo(box, sym){
-    if (badLogo[sym]) return;
+  // Tokens come from Montra, the token market on Elysium. Sample rows show only if the request is blocked.
+  var MONTRA = 'https://api.montramarkets.xyz', PER = 10, SORT = 'mcap';
+  // Unlocks: card N opens when the project token reaches TARGETS[N]. Set TOKEN_MCAP (USD) by hand, or assign it from your own data source and call paintUnlocks().
+  var TOKEN_MCAP = 0;
+  var TARGETS = [1e5, 2.5e5, 5e5, 1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8];
+  var LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>';
+  var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
+  var mBody = document.getElementById('mktBody'), mSrc = document.getElementById('mktSrc'), mPage = document.getElementById('mktPage');
+  var prev = document.getElementById('tokPrev'), next = document.getElementById('tokNext');
+  var unTrack = document.getElementById('unTrack'), unPrev = document.getElementById('unPrev'), unNext = document.getElementById('unNext'), unMcap = document.getElementById('unMcap');
+  var chainEls = document.querySelectorAll('.chain');
+  var rows = [], top = [], page = 1, pages = 1, isLive = false, timer = null;
+
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function num(v){ if (v == null || v === '') return null; var n = +v; return isFinite(n) ? n : null; }
+  function fmtPx(v){
+    if (v == null) return '—';
+    if (v >= 1000) return '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (v >= 1) return '$' + v.toFixed(2);
+    if (v <= 0) return '$0';
+    return '$' + v.toFixed(Math.min(14, Math.ceil(-Math.log10(v)) + 3));
+  }
+  function fmtVol(v){ if (v == null) return '—'; return '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(0)); }
+  function fmtPct(v){ return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
+  function short(v){ return '$' + (v >= 1e9 ? v / 1e9 + 'B' : v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'); }
+  function color(sym){ var h = 0; for (var i = 0; i < sym.length; i++) h = (h * 31 + sym.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+  function list(j){
+    if (Array.isArray(j)) return j;
+    if (!j || typeof j !== 'object') return [];
+    var keys = ['tokens', 'results', 'items', 'data'];
+    for (var i = 0; i < keys.length; i++) if (Array.isArray(j[keys[i]])) return j[keys[i]];
+    return [];
+  }
+  function imgUrl(t){
+    var m = t.metadata || t.meta || {};
+    var u = [t.imageUrl, t.image, t.logo, t.logoUrl, t.logoURI, t.icon, t.iconUrl, t.avatar, m.image, m.imageUrl, m.logo].filter(function(v){ return typeof v === 'string' && v.trim(); })[0];
+    if (!u) return null;
+    u = u.trim();
+    if (/^ipfs:\/\//i.test(u)) u = 'https://ipfs.io/ipfs/' + u.replace(/^ipfs:\/\/(ipfs\/)?/i, '');
+    else if (/^ar:\/\//i.test(u)) u = 'https://arweave.net/' + u.slice(5);
+    else if (/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|bafy[a-z2-7]{50,})$/.test(u)) u = 'https://ipfs.io/ipfs/' + u;
+    else if (u.charAt(0) === '/') u = MONTRA + u;
+    return /^https?:/i.test(u) ? u : null;
+  }
+  function norm(t){
+    var q = t.quote || {}, qUsd = num(q.usd);
+    function usd(direct, raw){ var d = num(direct); if (d != null) return d; var r = num(raw); return r != null && qUsd != null ? r * qUsd : null; }
+    return {s: String(t.symbol || t.name || '?').trim().slice(0, 12), n: String(t.name || '').trim().slice(0, 40), a: String(t.address || ''),
+      px: usd(t.priceUsd, t.price), chg: num(t.change24hPct), mc: usd(t.marketCapUsd, t.marketCap), vol: usd(t.volume24hUsd, t.volume24h), img: imgUrl(t)};
+  }
+  var SAMPLE = [];
+  for (var si = 1; si <= 10; si++) SAMPLE.push({s: 'TKN' + si, n: 'Sample token', a: '', px: 1 / (si * si * 40), chg: (si % 3 - 1) * 1.7 + si / 10, mc: 9e6 / si, vol: 4e5 / si, img: null});
+
+  // Badge: ticker text, replaced by the token's own image when one loads.
+  function setBadge(box, t){
+    box.textContent = '';
+    box.classList.remove('has-logo');
+    box.style.setProperty('--c', color(t.s));
+    box.appendChild(el('b', '', t.s.slice(0, 4)));
+    if (!t.img) return;
     var img = new Image();
-    img.className = 'lg'; img.alt = ''; img.decoding = 'async';
+    img.className = 'lg'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     img.onload = function(){ box.classList.add('has-logo'); };
-    img.onerror = function(){ badLogo[sym] = 1; img.remove(); };
-    img.src = LOGO_BASE + 'xyz:' + encodeURIComponent(sym) + '.svg';
+    img.onerror = function(){ img.remove(); };
+    img.src = t.img;
     box.appendChild(img);
   }
-  document.querySelectorAll('.chain').forEach(function(c){ addLogo(c, c.textContent.trim()); });
 
-  // Stock unlocks: each card opens when the project token reaches a market cap target.
-  // Set TOKEN_MCAP (USD) by hand, or assign it from your own data source and call paintUnlocks().
-  var TOKEN_MCAP = 0;
-  var UNLOCKS = [['AAPL','Apple',1e5],['TSLA','Tesla',2.5e5],['NVDA','Nvidia',5e5],['MSFT','Microsoft',1e6],['AMZN','Amazon',2.5e6],['GOOGL','Alphabet',5e6],['META','Meta',1e7],['NFLX','Netflix',2.5e7],['AMD','AMD',5e7],['JPM','JPMorgan',1e8]];
-  var LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>';
-  var unTrack = document.getElementById('unTrack'), unPrev = document.getElementById('unPrev'), unNext = document.getElementById('unNext'), unMcap = document.getElementById('unMcap');
-  function short(v){ return '$' + (v >= 1e9 ? v / 1e9 + 'B' : v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'); }
-  var unCards = UNLOCKS.map(function(u){
-    var card = document.createElement('div');
-    card.className = 'tok locked';
-    card.innerHTML = '<div class="tok-top"><div class="tok-badge">' + u[0].slice(0, 5) + '</div><div class="tok-name"><b>v' + u[0] + '</b><span>' + u[1] + '</span></div></div>' +
-      '<div class="tok-state"></div><div class="tok-sub"></div><div class="bar"><i></i></div>';
+  // Unlock cards
+  var unCards = TARGETS.map(function(at, i){
+    var card = el('div', 'tok locked'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
+    var sym = el('b', '', 'Token ' + (i + 1)), sub2 = el('span', '', 'Montra');
+    name.appendChild(sym); name.appendChild(sub2); topRow.appendChild(badge); topRow.appendChild(name);
+    var state = el('div', 'tok-state'), sub = el('div', 'tok-sub'), bar = el('div', 'bar'), fill = el('i');
+    bar.appendChild(fill);
+    card.appendChild(topRow); card.appendChild(state); card.appendChild(sub); card.appendChild(bar);
     unTrack.appendChild(card);
-    addLogo(card.querySelector('.tok-badge'), u[0]);
-    return {sym: u[0], at: u[2], card: card, badge: card.querySelector('.tok-badge'), state: card.querySelector('.tok-state'), sub: card.querySelector('.tok-sub'), fill: card.querySelector('.bar i')};
+    return {at: at, card: card, badge: badge, sym: sym, name: sub2, state: state, sub: sub, fill: fill, key: ''};
   });
   function paintUnlocks(){
     unMcap.textContent = TOKEN_MCAP > 0 ? fmtVol(TOKEN_MCAP) : 'Not launched';
-    unCards.forEach(function(c){
-      var open = TOKEN_MCAP >= c.at;
+    unCards.forEach(function(c, i){
+      var t = top[i], open = TOKEN_MCAP >= c.at;
+      if (t && c.key !== t.a + t.s){ c.key = t.a + t.s; c.sym.textContent = t.s; c.name.textContent = t.n || 'Montra'; setBadge(c.badge, t); }
       c.card.className = 'tok ' + (open ? 'open' : 'locked');
-      c.badge.style.setProperty('--c', open ? color(c.sym) : '#70757f');
       c.fill.style.width = Math.min(100, TOKEN_MCAP / c.at * 100) + '%';
+      c.sub.className = 'tok-sub'; c.sub.textContent = '';
       if (!open){
         c.state.innerHTML = LOCK + 'Locked';
-        c.sub.className = 'tok-sub'; c.sub.textContent = ''; c.sub.appendChild(el('span', '', 'Unlocks at ' + short(c.at) + ' mcap')); c.sub.appendChild(el('span', '', Math.floor(TOKEN_MCAP / c.at * 100) + '%'));
+        c.sub.appendChild(el('span', '', 'Unlocks at ' + short(c.at) + ' mcap'));
+        c.sub.appendChild(el('span', '', Math.floor(TOKEN_MCAP / c.at * 100) + '%'));
         return;
       }
-      var r = (rows || []).filter(function(x){ return x.s === c.sym; })[0];
-      c.state.textContent = r ? fmtPx(r.px) : 'Unlocked';
-      c.sub.textContent = r ? (r.chg >= 0 ? '+' : '') + r.chg.toFixed(2) + '% today' : 'Opened at ' + short(c.at) + ' mcap';
-      c.sub.className = 'tok-sub' + (r ? (r.chg >= 0 ? ' up' : ' down') : '');
+      c.state.textContent = t && t.px != null ? fmtPx(t.px) : 'Unlocked';
+      c.sub.appendChild(el('span', t && t.chg != null ? (t.chg >= 0 ? 'up' : 'down') : '', t && t.chg != null ? fmtPct(t.chg) + ' today' : 'Opened at ' + short(c.at) + ' mcap'));
     });
   }
   function unSlide(dir){ unTrack.scrollBy({left: dir * (unTrack.clientWidth + 12), behavior: reduce ? 'auto' : 'smooth'}); }
@@ -653,65 +704,62 @@ footer{border-top:1px solid rgba(110,235,240,.08);padding:60px 0 30px;margin-top
   window.addEventListener('resize', unEnds);
   unEnds();
 
-  // Live market list. Prices come from Hyperliquid (HIP-3 dex "xyz"); sample rows show if the request is blocked.
-  var HL_API = 'https://api.hyperliquid.xyz/info', HL_DEX = 'xyz', PER = 10;
-  var mBody = document.getElementById('mktBody'), mSrc = document.getElementById('mktSrc'), mPage = document.getElementById('mktPage');
-  var prev = document.getElementById('tokPrev'), next = document.getElementById('tokNext');
-  var NAMES = {AAPL:'Apple',TSLA:'Tesla',NVDA:'Nvidia',MSFT:'Microsoft',AMZN:'Amazon',GOOGL:'Alphabet',GOOG:'Alphabet',META:'Meta',NFLX:'Netflix',AMD:'AMD',JPM:'JPMorgan',COIN:'Coinbase',HOOD:'Robinhood',PLTR:'Palantir',MSTR:'Strategy',INTC:'Intel',ORCL:'Oracle',AVGO:'Broadcom',BABA:'Alibaba'};
-  var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
-  var SAMPLE = [['AAPL',228.4,.62,41.2],['TSLA',341.2,-1.84,96.5],['NVDA',142.8,2.31,120.3],['MSFT',431.6,.18,22.7],['AMZN',207.3,-.44,18.9],['GOOGL',176.9,1.07,15.4],['META',592.1,.93,27.1],['NFLX',884.5,-.71,9.8],['AMD',138.7,3.12,33.6],['JPM',244.9,.25,6.2]]
-    .map(function(r){ return {s: r[0], px: r[1], chg: r[2], vol: r[3] * 1e6}; });
-  var rows = [], page = 0, isLive = false;
-  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function fmtPx(v){ return '$' + (v >= 1000 ? v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : v >= 1 ? v.toFixed(2) : v.toPrecision(4)); }
-  function fmtVol(v){ return '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(0)); }
-  function color(sym){ var h = 0; for (var i = 0; i < sym.length; i++) h = (h * 31 + sym.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+  // Top tokens also fill the icon row and the typed headline.
+  var topKey = '';
+  function useTop(list2){
+    top = list2;
+    var key = list2.map(function(t){ return t.a + t.s; }).join('|');
+    if (key !== topKey){
+      topKey = key;
+      chainEls.forEach(function(c, i){ if (list2[i]) setBadge(c, list2[i]); });
+      var w = list2.slice(0, 6).map(function(t){ return '$' + t.s; });
+      if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); }
+    }
+    paintUnlocks();
+  }
+
+  // Market table
   function render(){
-    var pages = Math.max(1, Math.ceil(rows.length / PER));
-    if (page > pages - 1) page = pages - 1;
-    var start = page * PER, slice = rows.slice(start, start + PER);
     mBody.textContent = '';
-    slice.forEach(function(r, i){
-      var row = el('div', 'mrow'), top = el('div', 'tok-top'), badge = el('div', 'tok-badge', r.s.slice(0, 5)), name = el('div', 'tok-name');
-      badge.style.setProperty('--c', color(r.s)); addLogo(badge, r.s);
+    rows.forEach(function(r, i){
+      var row = el('div', 'mrow'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
+      setBadge(badge, r);
       name.appendChild(el('b', '', r.s));
-      name.appendChild(el('span', '', NAMES[r.s] || 'Hyperliquid market'));
-      top.appendChild(badge); top.appendChild(name);
-      row.appendChild(el('span', 'rank', start + i + 1));
-      row.appendChild(top);
+      name.appendChild(el('span', '', r.n || 'Montra'));
+      topRow.appendChild(badge); topRow.appendChild(name);
+      row.appendChild(el('span', 'rank', (page - 1) * PER + i + 1));
+      row.appendChild(topRow);
       row.appendChild(el('span', '', fmtPx(r.px)));
-      row.appendChild(el('span', r.chg >= 0 ? 'up' : 'down', (r.chg >= 0 ? '+' : '') + r.chg.toFixed(2) + '%'));
-      row.appendChild(el('span', 'vol', fmtVol(r.vol)));
+      row.appendChild(el('span', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)));
+      row.appendChild(el('span', 'vol', fmtVol(r.mc)));
       mBody.appendChild(row);
     });
     mSrc.textContent = isLive ? '' : 'Sample prices';
-    mPage.textContent = rows.length ? (start + 1) + '\u2013' + (start + slice.length) + ' of ' + rows.length : '';
-    paintUnlocks();
-    prev.disabled = page === 0; next.disabled = page >= pages - 1;
+    mPage.textContent = 'Page ' + page + ' of ' + pages;
+    prev.disabled = page <= 1; next.disabled = page >= pages;
   }
   function load(){
-    fetch(HL_API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'metaAndAssetCtxs', dex: HL_DEX})})
+    clearTimeout(timer);
+    var want = page;
+    fetch(MONTRA + '/api/tokens?sort=' + SORT + '&limit=' + PER + '&page=' + want)
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(d){
-        var uni = d[0].universe, ctx = d[1], out = [];
-        uni.forEach(function(m, i){
-          var c = ctx[i]; if (!c || m.isDelisted) return;
-          var px = +(c.midPx || c.markPx), pd = +c.prevDayPx; if (!px) return;
-          out.push({s: String(m.name).split(':').pop(), px: px, chg: pd ? (px / pd - 1) * 100 : 0, vol: +c.dayNtlVlm || 0});
-        });
-        if (!out.length) throw new Error('empty');
-        out.sort(function(a, b){ return b.vol - a.vol; });
-        rows = out; isLive = true; render();
-        setTimeout(load, 5000);
+      .then(function(j){
+        if (want !== page) return;
+        var out = list(j).map(norm);
+        if (!out.length && want === 1) throw new Error('empty');
+        rows = out; isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
+        render();
+        if (want === 1) useTop(out);
+        timer = setTimeout(load, 10000);
       })
       .catch(function(){
-        if (!isLive){ rows = SAMPLE; render(); }
-        setTimeout(load, 30000);
+        if (!isLive){ rows = SAMPLE; pages = 1; render(); useTop(SAMPLE); }
+        timer = setTimeout(load, 30000);
       });
   }
-  prev.addEventListener('click', function(){ if (page > 0){ page--; render(); } });
-  next.addEventListener('click', function(){ page++; render(); });
-  rows = SAMPLE; render(); load();
+  prev.addEventListener('click', function(){ if (page > 1){ page--; load(); } });
+  next.addEventListener('click', function(){ if (page < pages){ page++; load(); } });
+  rows = SAMPLE; render(); useTop(SAMPLE); load();
 
   // Wireframe sphere
   var c = document.getElementById('orb'), ctx = c.getContext('2d'), S = c.width, R = S * .36, ang = 0;
