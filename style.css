@@ -241,6 +241,8 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 .foot ul a:hover{color:var(--text)}
 .foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:44px;padding-top:20px;border-top:1px solid rgba(151,252,228,.08);font-size:11px;color:var(--muted)}
 .foot-bottom div{display:flex;gap:22px;align-items:center}
+.foot-bottom .legal{display:block;max-width:78ch;line-height:1.6}
+.foot-bottom .legal p+p{margin-top:8px}
 .foot-bottom svg{width:16px;height:16px;fill:var(--muted)}
 .foot-bottom a:hover{color:var(--text)}
 
