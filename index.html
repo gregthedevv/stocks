@@ -130,6 +130,11 @@ img.orb-logo{width:104px;height:104px}
 .has-logo{color:transparent!important}
 .has-logo b{visibility:hidden}
 
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px}
+.pager .page-info{margin:0;min-width:96px;text-align:center;font-size:11.5px}
+.pager-note{text-align:center;font-size:10.5px;color:var(--muted);margin-top:8px}
+.pager-note:empty{display:none}
+
 /* Converge */
 .converge{padding-top:60px}
 .chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
@@ -315,18 +320,16 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 <section class="eco center" id="ecosystem">
   <div class="wrap">
     <div class="live" id="markets">
-      <div class="live-head">
-        <div class="live-title"><span class="dot"></span>Live Markets <small id="mktSrc">Loading</small></div>
-        <div class="arrows">
-          <span class="page-info" id="mktPage"></span>
-          <button class="arrow" id="tokPrev" aria-label="Previous 10 tokens">&larr;</button>
-          <button class="arrow" id="tokNext" aria-label="Next 10 tokens">&rarr;</button>
-        </div>
-      </div>
       <div class="mkt">
         <div class="mrow head"><span>#</span><span>Token</span><span>Price</span><span>24h</span><span class="vol">Market Cap</span></div>
         <div id="mktBody"></div>
       </div>
+      <div class="pager">
+        <button class="arrow" id="tokPrev" aria-label="Previous 10 tokens">&larr;</button>
+        <span class="page-info" id="mktPage"></span>
+        <button class="arrow" id="tokNext" aria-label="Next 10 tokens">&rarr;</button>
+      </div>
+      <p class="pager-note" id="mktSrc"></p>
     </div>
     <span class="pill rv" id="about">Montrabot</span>
     <h2 class="rv">Launch on X, trade on Montra</h2>
