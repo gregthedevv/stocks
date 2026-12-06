@@ -69,7 +69,7 @@
   /* ---------- pairs (quote assets on Montra) ---------- */
   var PAIRS = [['HYPE','0x0000000000000000000000000000000000000000'],['KNTQ','0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0'],['wQQQx','0x9039ebd84ee2a0e198eb265e692390762995872c'],['MONTRA','0x063f7cc5339f92a5fd7baf3d22233044fda1f327'],['wNVDAx','0x11265018bf2d5a99fb71efae73ad670203c1df44'],['wSPYx','0x437c847644ff22cbcf0ea56896aa25504aad93b4'],['EQTSLA','0x7559191f12413d122493fe43de6d0b4544c6579f'],['EQANT','0x529f5b123d6782f0a09f59587bc87d86adc65652'],['EQSPCX','0x8264c91cedfe6cc078116083d5a3e198c16b1898'],['ANT3L','0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83'],['NVDA3L','0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5']];
   // Pair logos kept with the site. Other pairs use Montra's image when it has one.
-  var PAIR_IMG = {HYPE: 'pairs/hype.png', KNTQ: 'pairs/kntq.png', wQQQx: 'pairs/wqqqx.png', wNVDAx: 'pairs/wnvdax.png', wSPYx: 'pairs/wspyx.png', EQANT: 'pairs/eqant.png', EQSPCX: 'pairs/eqspcx.png'};
+  var PAIR_IMG = {HYPE: 'pairs/hype.png', KNTQ: 'pairs/kntq.png', wQQQx: 'pairs/wqqqx.png', wNVDAx: 'pairs/wnvdax.png', wSPYx: 'pairs/wspyx.png', EQANT: 'pairs/eqant.png', EQSPCX: 'pairs/eqspcx.png', EQTSLA: 'pairs/eqtsla.png', ANT3L: 'pairs/ant3l.png', NVDA3L: 'pairs/nvda3l.png'};
   var ICON_ROW = ['HYPE', 'KNTQ', 'wQQQx', 'MONTRA', 'wNVDAx', 'wSPYx', 'EQANT', 'EQSPCX'];
   var redrawPairs = function(){};
 
