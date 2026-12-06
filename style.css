@@ -394,3 +394,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 .signin-why{font-size:13px;color:var(--muted);margin:8px auto 18px;max-width:30ch}
 .signin .btn{width:100%;justify-content:center;padding:12px 18px;font-size:13.5px}
 .signin .fine{margin-top:12px}
+
+/* Pair heading above the icon row */
+.pair-head{margin-bottom:34px}
+.eco{padding-bottom:20px}
