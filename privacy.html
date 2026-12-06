@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
   <article class="doc solo">
     <section>
       <p class="fine">Last updated: 7 December 2026</p>
-      <p>This site has no accounts today. It does not ask for your name, email, X password or wallet keys, and it sets no cookies of its own.</p>
+      <p>This site does not ask for your name, email, X password or wallet keys. It sets one cookie, and only if you sign in with X.</p>
     </section>
     <section>
       <h2>1. What this site collects</h2>
@@ -88,8 +88,14 @@
       <p>Launches and trades are recorded on a public blockchain. Token details, wallet addresses and transactions can be seen by anyone and cannot be deleted by Montrabot.</p>
     </section>
     <section>
-      <h2>5. When sign-in opens</h2>
-      <p>Sign-in with X, the wallet and the terminal are not live yet. Before they open, this policy will be updated to say what account data is kept, why, and for how long.</p>
+      <h2>5. Signing in with X</h2>
+      <p>Sign-in happens on X's own page. When X sends you back, this site reads four public details from your X account: your account ID, handle, display name and profile picture address.</p>
+      <ul>
+        <li><b>One session cookie.</b> Those four details are kept in a signed cookie in your browser so the site knows you are signed in. It lasts 7 days, or until you sign out.</li>
+        <li><b>No X password, no X token.</b> Montrabot never sees your X password. The access token X issues is used once to read your profile and is not stored.</li>
+        <li><b>No posting.</b> The site asks X for read access only. It cannot post, follow or message from your account.</li>
+      </ul>
+      <p>The wallet and the terminal are not live yet. Before they open, this policy will be updated to say what wallet data is kept, why, and for how long.</p>
     </section>
     <section>
       <h2>6. Changes and contact</h2>
@@ -115,6 +121,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

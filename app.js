@@ -325,25 +325,63 @@
     })();
   }
 
-  /* ---------- sign in with X: a panel that opens on the same page, no redirect ---------- */
+  /* ---------- sign in with X ----------
+     The panel opens on the same page. Sign-in itself runs on the server (/api/auth/...):
+     this script never sees an X password or token, only who is signed in. */
   var REASONS = {launch: 'Sign in with X first to launch a token.', terminal: 'Sign in with X to swap and send from the terminal.', wallet: 'Sign in with X to open your Montrabot wallet.', menu: 'Sign in with X to launch tokens and use your Montrabot wallet.'};
-  var dlg = null;
-  function signIn(why){
-    if (!dlg){
-      dlg = el('dialog', 'signin');
-      dlg.setAttribute('aria-labelledby', 'signinTitle');
-      var x = el('button', 'signin-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
-      var mark = el('div', 'signin-mark', '\ud835\udd4f'); mark.setAttribute('aria-hidden', 'true');
-      var h = el('h2', '', 'Sign in with X'); h.id = 'signinTitle';
-      var p = el('p', 'signin-why'); p.id = 'signinWhy';
-      var go = el('button', 'btn btn-solid', 'Continue with X'); go.type = 'button'; go.disabled = true;
-      var note = el('p', 'fine', 'X login is not connected yet. Nothing is sent to X from this window.');
-      [x, mark, h, p, go, note].forEach(function(n){ dlg.appendChild(n); });
-      document.body.appendChild(dlg);
-      x.addEventListener('click', function(){ dlg.close(); });
-      dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+  var auth = {ready: false, user: null}, dlg = null;
+  function loginUrl(){ return '/api/auth/x/login?next=' + encodeURIComponent(location.pathname + location.hash); }
+  function buildDialog(){
+    dlg = el('dialog', 'signin');
+    dlg.setAttribute('aria-labelledby', 'signinTitle');
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+  }
+  function fillDialog(why){
+    dlg.textContent = '';
+    var x = el('button', 'signin-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', function(){ dlg.close(); });
+    dlg.appendChild(x);
+    if (auth.user){
+      var who = el('div', 'signin-mark');
+      if (auth.user.avatar){ var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = auth.user.avatar; im.onerror = function(){ im.remove(); who.textContent = '𝕏'; }; who.appendChild(im); }
+      else who.textContent = '𝕏';
+      var h = el('h2', '', auth.user.name || '@' + auth.user.username); h.id = 'signinTitle';
+      dlg.appendChild(who); dlg.appendChild(h);
+      dlg.appendChild(el('p', 'signin-why', 'Signed in as @' + auth.user.username + '.'));
+      if (why === 'launch'){
+        dlg.appendChild(el('p', 'fine', 'Launching from this site is not live yet. For now, post to @Montra_Bot on X.'));
+        var post = el('a', 'btn btn-solid', 'Post to @Montra_Bot'); post.target = '_blank'; post.rel = 'noopener';
+        post.href = 'https://x.com/intent/post?text=' + encodeURIComponent('@Montra_Bot launch\nname: \nticker: ');
+        dlg.appendChild(post);
+      } else if (why === 'wallet' || why === 'terminal'){
+        dlg.appendChild(el('p', 'fine', 'Your Montrabot wallet and the terminal are not live yet.'));
+      }
+      var out = el('button', 'btn btn-ghost', 'Sign out'); out.type = 'button';
+      out.addEventListener('click', function(){
+        out.disabled = true;
+        fetch('/api/auth/logout', {method: 'POST', credentials: 'same-origin'}).then(function(){ location.reload(); }, function(){ out.disabled = false; });
+      });
+      dlg.appendChild(out);
+      return;
     }
-    document.getElementById('signinWhy').textContent = REASONS[why] || REASONS.menu;
+    var mark = el('div', 'signin-mark', '𝕏'); mark.setAttribute('aria-hidden', 'true');
+    var t = el('h2', '', 'Sign in with X'); t.id = 'signinTitle';
+    dlg.appendChild(mark); dlg.appendChild(t);
+    dlg.appendChild(el('p', 'signin-why', REASONS[why] || REASONS.menu));
+    if (auth.ready){
+      var go = el('a', 'btn btn-solid', 'Continue with X'); go.href = loginUrl();
+      dlg.appendChild(go);
+      dlg.appendChild(el('p', 'fine', 'You will sign in on X’s own page. Montrabot never sees your X password.'));
+    } else {
+      var off = el('button', 'btn btn-solid', 'Continue with X'); off.type = 'button'; off.disabled = true;
+      dlg.appendChild(off);
+      dlg.appendChild(el('p', 'fine', 'X login is not connected yet. Nothing is sent to X from this window.'));
+    }
+  }
+  function signIn(why){
+    if (!dlg) buildDialog();
+    fillDialog(why);
     if (navLinks) navLinks.classList.remove('show');
     if (menuBtn) menuBtn.setAttribute('aria-expanded', false);
     if (typeof dlg.showModal === 'function'){ if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
@@ -354,6 +392,37 @@
     e.preventDefault();
     signIn(t.dataset.signin);
   });
+  // Show who is signed in on the menu button and the wallet page.
+  function paintAuth(){
+    document.querySelectorAll('.nav-sign [data-signin]').forEach(function(b){
+      if (!auth.user) return;
+      b.textContent = '';
+      if (auth.user.avatar){ var im = new Image(); im.alt = ''; im.className = 'me-pic'; im.referrerPolicy = 'no-referrer'; im.src = auth.user.avatar; im.onerror = function(){ im.remove(); }; b.appendChild(im); }
+      b.appendChild(document.createTextNode('@' + auth.user.username));
+    });
+    var wb = document.querySelector('.panel [data-signin="wallet"]');
+    if (wb && auth.user) wb.textContent = 'Signed in as @' + auth.user.username;
+  }
+  if (location.protocol === 'https:' || location.hostname === 'localhost'){
+    fetch('/api/auth/me', {credentials: 'same-origin'})
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ auth.ready = !!j.ready; auth.user = j.user && j.user.username ? j.user : null; paintAuth(); })
+      .catch(function(){});
+  }
+  // A short notice when X sent the person back without signing in.
+  try {
+    var sp = new URLSearchParams(location.search), sv = sp.get('signin');
+    if (sv){
+      var msgs = {failed: 'Sign-in with X did not complete. Please try again.', cancelled: 'Sign-in with X was cancelled.', unavailable: 'Sign-in with X is not connected yet.'};
+      if (msgs[sv]){
+        var toast = el('div', 'toast', msgs[sv]); toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+        setTimeout(function(){ toast.remove(); }, 6000);
+      }
+      sp.delete('signin');
+      history.replaceState(null, '', location.pathname + (sp.toString() ? '?' + sp : '') + location.hash);
+    }
+  } catch (e) {}
 
   /* ---------- terminal page: the input stays off until sign-in exists ---------- */
   var termForm = $('termForm');
