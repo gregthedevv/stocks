@@ -109,7 +109,8 @@
   /* ---------- home: typed headline ---------- */
   var typeEl = $('type');
   if (typeEl){
-    var words = [typeEl.textContent || '$TOKEN'], wi = 0, ci = words[0].length, del = true;
+    // The headline types through the pair tokens shown in the icon row.
+    var words = ICON_ROW.slice(), wi = 0, ci = words[0].length, del = true;
     var tick = function(){
       if (wi >= words.length) wi = 0;
       var w = words[wi];
@@ -121,10 +122,6 @@
       setTimeout(tick, wait);
     };
     if (!reduce) setTimeout(tick, 1800);
-    getJSON('/api/tokens?sort=trending&limit=6&page=1').then(function(j){
-      var w = list(j).map(function(t){ return '$' + norm(t).s; });
-      if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); if (reduce) typeEl.textContent = w[0]; }
-    }).catch(function(){});
   }
 
   /* ---------- home: headline stats ---------- */
