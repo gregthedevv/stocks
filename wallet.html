@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montrabot Wallet</title>
+<meta name="description" content="Your Montrabot wallet on Elysium, linked to your X account.">
+<link rel="canonical" href="https://montrabot.xyz/wallet.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Montrabot">
+<meta property="og:title" content="Montrabot Wallet">
+<meta property="og:description" content="Your Montrabot wallet on Elysium, linked to your X account.">
+<meta property="og:url" content="https://montrabot.xyz/wallet.html">
+<meta property="og:image" content="https://montrabot.xyz/og.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@Montra_Bot">
+<meta name="twitter:title" content="Montrabot Wallet">
+<meta name="twitter:description" content="Your Montrabot wallet on Elysium, linked to your X account.">
+<meta name="twitter:image" content="https://montrabot.xyz/og.png">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4fdee"/><stop offset="1" stop-color="#50d2c1"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="12.5" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-dasharray="58 21" stroke-linecap="round" transform="rotate(-50 16 16)"/>
+      <circle cx="16" cy="16" r="5" fill="url(#g)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" class="logo" aria-label="Montrabot home"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="index.html#launches">Launches</a>
+      <a href="markets.html">Markets</a>
+      <a href="wallet.html" aria-current="page">Wallet</a>
+      <a href="terminal.html">Terminal</a>
+      <a href="wallet.html#signin">Sign in with X</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="x-btn" href="https://x.com/Montra_Bot" target="_blank" rel="noopener" aria-label="Montrabot on X">X</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <div class="page-head">
+    <span class="status">Not live yet</span>
+    <h1>Wallet</h1>
+    <p>Every X account gets its own Montrabot wallet on Elysium. Sign in with X to see your address, deposit HYPE, and check your tokens.</p>
+  </div>
+  <div class="page-main two">
+    <section class="panel" id="signin">
+      <h2>Sign in with X</h2>
+      <p>Sign-in opens once X login is connected to this site. Until then this button stays off, so nothing here asks for your X password or a wallet key.</p>
+      <button class="btn btn-solid" type="button" disabled>Sign in with X</button>
+      <p class="fine">Montrabot will only ever sign you in through X's own login page.</p>
+    </section>
+    <section class="panel">
+      <h2>What you will see here</h2>
+      <ul class="plain">
+        <li><b>Your address</b><span>The Elysium wallet Montrabot created for your X account, with a copy button.</span></li>
+        <li><b>Balances</b><span>HYPE for gas, plus every token the wallet holds, priced from Montra.</span></li>
+        <li><b>Deposit and withdraw</b><span>Send HYPE in to start, and withdraw to any address you control.</span></li>
+        <li><b>Activity</b><span>Each launch, swap and transfer made from the wallet.</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="index.html" class="logo"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
+      </div>
+      <div><h4>Products</h4><ul><li><a href="index.html#work">Launch on X</a></li><li><a href="#markets">Markets</a></li><li><a href="index.html#products">Trade on Montra</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="index.html#faq">FAQ</a></li><li><a href="index.html#work">How it works</a></li><li><a href="index.html#about">About</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <div class="legal">
+        <p>Blockchain transactions may be irreversible. Tokens and liquidity positions can be volatile or lose all value. Montrabot provides no warranties or financial advice. Independent interface. Not operated or endorsed by Montra or Elysium.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

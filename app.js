@@ -326,6 +326,10 @@
     })();
   }
 
+  /* ---------- terminal page: the input stays off until sign-in exists ---------- */
+  var termForm = $('termForm');
+  if (termForm) termForm.addEventListener('submit', function(e){ e.preventDefault(); });
+
   /* ---------- home: wireframe sphere ---------- */
   var c = $('orb');
   if (c){
