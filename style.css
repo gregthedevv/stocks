@@ -48,7 +48,7 @@ img.orb-logo{width:104px;height:104px}
 .nav-links{display:flex;gap:30px;font-size:12.5px;color:var(--muted)}
 .nav-links a:hover{color:var(--text)}
 .nav-cta{display:flex;gap:10px}
-.x-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;transition:background .2s,border-color .2s}
+.x-btn{font-family:"Noto Sans Math","Cambria Math","STIX Two Math","Segoe UI Symbol",sans-serif;line-height:1;width:38px;height:38px;border:1px solid var(--line);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:400;transition:background .2s,border-color .2s}
 .x-btn:hover{background:rgba(151,252,228,.1);border-color:var(--line-strong)}
 .menu-btn{display:none;width:38px;height:38px;border:1px solid var(--line);border-radius:9px;align-items:center;justify-content:center}
 .menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:16px;height:1.5px;background:var(--text);position:relative;content:""}
