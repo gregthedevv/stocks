@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 
@@ -61,10 +61,19 @@
     <h1>Wallet</h1>
     <p>Every X account gets its own Montrabot wallet on Elysium. Sign in with X to see your address, deposit HYPE, and check your tokens.</p>
   </div>
+  <section class="panel wallet-card" id="walletCard" hidden>
+    <h2>Your Montrabot wallet</h2>
+    <p class="fine" id="walletWho"></p>
+    <div class="w-row"><span>Address</span><div class="lc-ca"><code id="walletAddr"></code><button type="button" id="walletCopy" aria-label="Copy wallet address"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 009 2.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.500h1.500"/></svg></button></div></div>
+    <div class="w-row"><span>Balance</span><b id="walletBal">&mdash;</b></div>
+    <div class="w-row"><span>Network</span><b>Elysium (chain 99901)</b></div>
+    <p class="need">Withdrawals and transfers are not live yet. Do not send funds to this address until they are: you would not be able to move them out.</p>
+  </section>
+  <p class="fine" id="walletMsg" hidden></p>
   <div class="page-main two">
     <section class="panel" id="signin">
       <h2>Sign in with X</h2>
-      <p>Sign in to see the wallet Montrabot created for your X account. X login is not connected to this site yet.</p>
+      <p>Sign in to see the wallet Montrabot created for your X account.</p>
       <button class="btn btn-solid" type="button" data-signin="wallet">Sign in with X</button>
       <p class="fine">Montrabot will only ever sign you in through X's own login page.</p>
     </section>
@@ -97,6 +106,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

@@ -17,6 +17,8 @@ module.exports = function handler(req, res){
     client_secret_length: secret.length,
     keys_have_no_stray_spaces: trimmed,
     session_secret_ok: sess.length >= 24,
-    site_url_override: process.env.SITE_URL || null
+    site_url_override: process.env.SITE_URL || null,
+    privy_app_id_set: Boolean(process.env.PRIVY_APP_ID),
+    privy_app_secret_set: Boolean(process.env.PRIVY_APP_SECRET)
   });
 };

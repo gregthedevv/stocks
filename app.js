@@ -406,9 +406,33 @@
   if (location.protocol === 'https:' || location.hostname === 'localhost'){
     fetch('/api/auth/me', {credentials: 'same-origin'})
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ auth.ready = !!j.ready; auth.user = j.user && j.user.username ? j.user : null; paintAuth(); })
+      .then(function(j){ auth.ready = !!j.ready; auth.user = j.user && j.user.username ? j.user : null; paintAuth(); loadWallet(); })
       .catch(function(){});
   }
+  // Wallet page: load the signed-in person's wallet from the server.
+  function loadWallet(){
+    var card = $('walletCard'), msg = $('walletMsg');
+    if (!card || !auth.user) return;
+    fetch('/api/wallet', {credentials: 'same-origin'})
+      .then(function(r){ return r.json().then(function(j){ return {status: r.status, j: j}; }); })
+      .then(function(x){
+        var j = x.j;
+        if (j.address && /^0x[0-9a-fA-F]{40}$/.test(j.address)){
+          $('walletWho').textContent = 'Linked to @' + auth.user.username + ' on X.';
+          $('walletAddr').textContent = j.address;
+          $('walletBal').textContent = j.hype != null ? j.hype + ' HYPE' : 'Could not read the balance';
+          $('walletCopy').onclick = function(){
+            var b = this; try { navigator.clipboard.writeText(j.address).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {}
+          };
+          card.hidden = false; msg.hidden = true;
+        } else {
+          msg.textContent = j.error || (j.ready === false ? 'You are signed in. Montrabot wallets are not connected yet.' : 'Your wallet could not be loaded.');
+          msg.hidden = false;
+        }
+      })
+      .catch(function(){ msg.textContent = 'Your wallet could not be loaded.'; msg.hidden = false; });
+  }
+
   // A short notice when X sent the person back without signing in.
   try {
     var sp = new URLSearchParams(location.search), sv = sp.get('signin');
