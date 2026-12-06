@@ -352,7 +352,7 @@
       if (why === 'launch'){
         dlg.appendChild(el('p', 'fine', 'Launching from this site is not live yet. For now, post to @Montra_Bot on X.'));
         var post = el('a', 'btn btn-solid', 'Post to @Montra_Bot'); post.target = '_blank'; post.rel = 'noopener';
-        post.href = 'https://x.com/intent/post?text=' + encodeURIComponent('@Montra_Bot launch\nname: \nticker: ');
+        post.href = 'https://x.com/intent/post?text=' + encodeURIComponent('@Montra_Bot launch\nname: \nticker: \npair: HYPE\nfee: 1');
         dlg.appendChild(post);
       } else if (why === 'wallet' || why === 'terminal'){
         dlg.appendChild(el('p', 'fine', 'Your Montrabot wallet and the terminal are not live yet.'));

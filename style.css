@@ -461,3 +461,5 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .signin .btn-ghost{width:100%;justify-content:center;padding:11px 18px}
 .me-pic{width:18px;height:18px;border-radius:50%;object-fit:cover}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:12px;border:1px solid var(--line-strong);background:#07130f;color:var(--text);font-size:12.5px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+
+.doc p code,.doc li code,.cmd-table span code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;color:var(--accent)}
