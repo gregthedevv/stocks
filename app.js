@@ -197,14 +197,15 @@
         info.textContent = 'Page ' + page + ' of ' + pages;
         prev.disabled = page <= 1; next.disabled = page >= pages;
       }
-      function fail(){ if (!isLive){ rows = SAMPLE; pages = 1; render(); } }
-      if (!BOT){
-        tabs.hidden = true; search.closest('.search').hidden = true; pager.hidden = true;
-        var none = el('div', 'lc-none');
-        none.appendChild(el('h3', '', 'No launches yet'));
-        lcGrid.appendChild(none);
-        return;
+      function fail(){ }
+      // "No launches yet" box. It shows while the bot has no tokens on Montra and goes away by itself once one exists.
+      var hasAny = false;
+      function showNone(on){
+        tabs.hidden = on; search.closest('.search').hidden = on; if (on) pager.hidden = true;
+        var none = lcGrid.querySelector('.lc-none');
+        if (on && !none){ lcGrid.textContent = ''; none = el('div', 'lc-none'); none.appendChild(el('h3', '', 'No launches yet')); lcGrid.appendChild(none); }
       }
+      if (!BOT){ showNone(true); return; }
       function load(){
         clearTimeout(timer);
         var mine = ++seq, req;
@@ -218,6 +219,10 @@
         getJSON('/api/tokens?' + VIEWS[view] + '&creator=' + BOT + '&limit=' + PER + '&page=' + page).then(function(j){
           if (mine !== seq) return;
           rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || 1);
+          if (rows.length) hasAny = true;
+          // Nothing launched yet: keep only the "No launches yet" box and check again shortly.
+          if (!hasAny && view === 'mcap' && page === 1){ showNone(true); timer = setTimeout(load, 20000); return; }
+          showNone(false);
           render();
           timer = setTimeout(load, 20000);
         }).catch(function(){ if (mine !== seq) return; fail(); timer = setTimeout(load, 30000); });
@@ -239,7 +244,7 @@
       search.form && search.form.addEventListener('submit', function(e){ e.preventDefault(); });
       prev.addEventListener('click', function(){ if (page > 1){ page--; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
       next.addEventListener('click', function(){ if (page < pages){ page++; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
-      rows = SAMPLE; render(); load();
+      showNone(true); load();
     })();
   }
 
