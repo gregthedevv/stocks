@@ -123,23 +123,6 @@ img.orb-logo{width:104px;height:104px}
   .mrow .vol{display:none}
 }
 
-/* Unlock carousel */
-.unlocks{margin-bottom:28px;text-align:left}
-.unlock-meta{font-size:11px;color:var(--muted);margin:-4px 0 12px}
-.unlock-meta b{color:var(--text);font-weight:400}
-.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;min-width:0}
-.track::-webkit-scrollbar{display:none}
-.tok{flex:0 0 100%;min-width:0;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 18px;transition:border-color .25s,box-shadow .25s;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top state" "bar bar" "sub sub";align-items:center;column-gap:12px}
-.tok .tok-top{grid-area:top}
-.tok.open{border-color:var(--line-strong);box-shadow:inset 0 0 40px rgba(80,210,193,.08)}
-.tok.locked .tok-top{opacity:.5}
-.tok-state{grid-area:state;display:flex;align-items:center;gap:6px;font-size:12.5px}
-.tok-state svg{width:13px;height:13px;flex:none}
-.tok.open .tok-state{font-size:16px;font-variant-numeric:tabular-nums}
-.tok-sub{grid-area:sub;display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
-.bar{grid-area:bar;height:7px;border-radius:7px;background:rgba(151,252,228,.12);margin-top:16px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));border-radius:7px;box-shadow:0 0 10px var(--glow);transition:width .6s}
-
 /* Stock logos */
 .chain,.tok-badge{position:relative;overflow:hidden}
 .lg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
@@ -329,18 +312,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
 <section class="eco center" id="ecosystem">
   <div class="wrap">
-    <div class="unlocks" id="unlocks">
-      <div class="live-head">
-        <div class="live-title">Token Unlocks <small>10 tokens</small></div>
-        <div class="arrows">
-          <span class="page-info" id="unPos">1 / 10</span>
-          <button class="arrow" id="unPrev" aria-label="Previous tokens">&larr;</button>
-          <button class="arrow" id="unNext" aria-label="Next tokens">&rarr;</button>
-        </div>
-      </div>
-      <p class="unlock-meta">Each token opens when the Montrabot token reaches a market cap target. Token market cap: <b id="unMcap">Not launched</b></p>
-      <div class="track" id="unTrack" tabindex="0" aria-label="Token unlocks"></div>
-    </div>
     <div class="live" id="markets">
       <div class="live-head">
         <div class="live-title"><span class="dot"></span>Live Markets <small id="mktSrc">Loading</small></div>
@@ -601,14 +572,9 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
   // Tokens come from Montra, the token market on Elysium. Sample rows show only if the request is blocked.
   var MONTRA = 'https://api.montramarkets.xyz', PER = 10, SORT = 'mcap';
-  // Unlocks: card N opens when the project token reaches TARGETS[N]. Set TOKEN_MCAP (USD) by hand, or assign it from your own data source and call paintUnlocks().
-  var TOKEN_MCAP = 0;
-  var TARGETS = [1e5, 2.5e5, 5e5, 1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8];
-  var LOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>';
   var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
   var mBody = document.getElementById('mktBody'), mSrc = document.getElementById('mktSrc'), mPage = document.getElementById('mktPage');
   var prev = document.getElementById('tokPrev'), next = document.getElementById('tokNext');
-  var unTrack = document.getElementById('unTrack'), unPrev = document.getElementById('unPrev'), unNext = document.getElementById('unNext'), unMcap = document.getElementById('unMcap');
   var chainEls = document.querySelectorAll('.chain');
   var rows = [], top = [], page = 1, pages = 1, isLive = false, timer = null;
 
@@ -667,44 +633,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     box.appendChild(img);
   }
 
-  // Unlock cards
-  var unCards = TARGETS.map(function(at, i){
-    var card = el('div', 'tok locked'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
-    var sym = el('b', '', 'Token ' + (i + 1)), sub2 = el('span', '', 'Montra');
-    name.appendChild(sym); name.appendChild(sub2); topRow.appendChild(badge); topRow.appendChild(name);
-    var state = el('div', 'tok-state'), sub = el('div', 'tok-sub'), bar = el('div', 'bar'), fill = el('i');
-    bar.appendChild(fill);
-    card.appendChild(topRow); card.appendChild(state); card.appendChild(sub); card.appendChild(bar);
-    unTrack.appendChild(card);
-    return {at: at, card: card, badge: badge, sym: sym, name: sub2, state: state, sub: sub, fill: fill, key: ''};
-  });
-  function paintUnlocks(){
-    unMcap.textContent = TOKEN_MCAP > 0 ? fmtVol(TOKEN_MCAP) : 'Not launched';
-    unCards.forEach(function(c, i){
-      var t = top[i], open = TOKEN_MCAP >= c.at;
-      if (t && c.key !== t.a + t.s){ c.key = t.a + t.s; c.sym.textContent = t.s; c.name.textContent = t.n || 'Montra'; setBadge(c.badge, t); }
-      c.card.className = 'tok ' + (open ? 'open' : 'locked');
-      c.fill.style.width = Math.min(100, TOKEN_MCAP / c.at * 100) + '%';
-      c.sub.className = 'tok-sub'; c.sub.textContent = '';
-      if (!open){
-        c.state.innerHTML = LOCK + 'Locked';
-        c.sub.appendChild(el('span', '', 'Unlocks at ' + short(c.at) + ' mcap'));
-        c.sub.appendChild(el('span', '', Math.floor(TOKEN_MCAP / c.at * 100) + '%'));
-        return;
-      }
-      c.state.textContent = t && t.px != null ? fmtPx(t.px) : 'Unlocked';
-      c.sub.appendChild(el('span', t && t.chg != null ? (t.chg >= 0 ? 'up' : 'down') : '', t && t.chg != null ? fmtPct(t.chg) + ' today' : 'Opened at ' + short(c.at) + ' mcap'));
-    });
-  }
-  function unSlide(dir){ unTrack.scrollBy({left: dir * (unTrack.clientWidth + 12), behavior: reduce ? 'auto' : 'smooth'}); }
-  function unEnds(){ document.getElementById('unPos').textContent = (Math.round(unTrack.scrollLeft / (unTrack.clientWidth + 12)) + 1) + ' / ' + unCards.length; unPrev.disabled = unTrack.scrollLeft < 4; unNext.disabled = unTrack.scrollLeft + unTrack.clientWidth > unTrack.scrollWidth - 4; }
-  unPrev.addEventListener('click', function(){ unSlide(-1); });
-  unNext.addEventListener('click', function(){ unSlide(1); });
-  unTrack.addEventListener('keydown', function(e){ if (e.key === 'ArrowLeft'){ e.preventDefault(); unSlide(-1); } if (e.key === 'ArrowRight'){ e.preventDefault(); unSlide(1); } });
-  unTrack.addEventListener('scroll', unEnds, {passive: true});
-  window.addEventListener('resize', unEnds);
-  unEnds();
-
   // Top tokens also fill the icon row and the typed headline.
   var topKey = '';
   function useTop(list2){
@@ -716,7 +644,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
       var w = list2.slice(0, 6).map(function(t){ return '$' + t.s; });
       if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); }
     }
-    paintUnlocks();
   }
 
   // Market table
