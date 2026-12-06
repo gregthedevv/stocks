@@ -383,3 +383,14 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
 
 .panel .need{color:#f5c542;border:1px solid rgba(245,197,66,.45);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12.5px}
 .need[hidden]{display:none}
+
+/* Sign in panel */
+.signin{margin:auto;width:min(360px,calc(100vw - 32px));border:1px solid var(--line-strong);border-radius:20px;background:#07130f;color:var(--text);padding:30px 24px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(80,210,193,.12)}
+.signin::backdrop{background:rgba(2,8,7,.72);backdrop-filter:blur(6px)}
+.signin-x{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:9px;font-size:20px;line-height:1;color:var(--muted)}
+.signin-x:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.signin-mark{width:58px;height:58px;margin:0 auto 14px;border-radius:16px;border:1px solid var(--line-strong);display:grid;place-items:center;font-family:"Noto Sans Math","Cambria Math","STIX Two Math","Segoe UI Symbol",sans-serif;font-size:28px;line-height:1;background:rgba(151,252,228,.06)}
+.signin h2{font-size:20px;font-weight:400}
+.signin-why{font-size:13px;color:var(--muted);margin:8px auto 18px;max-width:30ch}
+.signin .btn{width:100%;justify-content:center;padding:12px 18px;font-size:13.5px}
+.signin .fine{margin-top:12px}

@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -44,7 +44,7 @@
       <a href="markets.html">Markets</a>
       <a href="wallet.html">Wallet</a>
       <a href="terminal.html" aria-current="page">Terminal</a>
-      <div class="nav-sign"><a class="btn btn-solid" href="wallet.html#signin"><span class="xg" aria-hidden="true">𝕏</span>Sign in with X</a></div>
+      <div class="nav-sign"><button type="button" class="btn btn-solid" data-signin="menu"><span class="xg" aria-hidden="true">𝕏</span>Sign in with X</button></div>
     </nav>
     <div class="nav-cta">
       <a class="x-btn" href="https://x.com/Montra_Bot" target="_blank" rel="noopener" aria-label="Montrabot on X">𝕏</a>
@@ -77,7 +77,7 @@
         <label class="sr" for="termInput">Command</label>
         <span aria-hidden="true">&gt;</span>
         <input id="termInput" type="text" placeholder="Sign in with X to use the terminal" disabled>
-        <a class="btn btn-solid" href="wallet.html#signin">Sign in</a>
+        <button type="button" class="btn btn-solid" data-signin="terminal">Sign in</button>
       </form>
     </section>
     <p class="fine center-note">The lines above are an example of how commands will read. Amounts are made up.</p>
@@ -110,6 +110,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

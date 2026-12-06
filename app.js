@@ -326,9 +326,35 @@
     })();
   }
 
-  /* ---------- wallet page: say why sign-in is needed when sent here by Launch a Token ---------- */
-  var need = $('signinNeed');
-  if (need){ try { if (new URLSearchParams(location.search).get('next') === 'launch') need.hidden = false; } catch (e) {} }
+  /* ---------- sign in with X: a panel that opens on the same page, no redirect ---------- */
+  var REASONS = {launch: 'Sign in with X first to launch a token.', terminal: 'Sign in with X to swap and send from the terminal.', wallet: 'Sign in with X to open your Montrabot wallet.', menu: 'Sign in with X to launch tokens and use your Montrabot wallet.'};
+  var dlg = null;
+  function signIn(why){
+    if (!dlg){
+      dlg = el('dialog', 'signin');
+      dlg.setAttribute('aria-labelledby', 'signinTitle');
+      var x = el('button', 'signin-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+      var mark = el('div', 'signin-mark', '\ud835\udd4f'); mark.setAttribute('aria-hidden', 'true');
+      var h = el('h2', '', 'Sign in with X'); h.id = 'signinTitle';
+      var p = el('p', 'signin-why'); p.id = 'signinWhy';
+      var go = el('button', 'btn btn-solid', 'Continue with X'); go.type = 'button'; go.disabled = true;
+      var note = el('p', 'fine', 'X login is not connected yet. Nothing is sent to X from this window.');
+      [x, mark, h, p, go, note].forEach(function(n){ dlg.appendChild(n); });
+      document.body.appendChild(dlg);
+      x.addEventListener('click', function(){ dlg.close(); });
+      dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+    }
+    document.getElementById('signinWhy').textContent = REASONS[why] || REASONS.menu;
+    if (navLinks) navLinks.classList.remove('show');
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', false);
+    if (typeof dlg.showModal === 'function'){ if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('[data-signin]') : null;
+    if (!t) return;
+    e.preventDefault();
+    signIn(t.dataset.signin);
+  });
 
   /* ---------- terminal page: the input stays off until sign-in exists ---------- */
   var termForm = $('termForm');
