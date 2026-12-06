@@ -8,288 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<style>
-/* Layout idea: one centered column, max 1040px, dark single-theme world lit by copper glows. */
-:root{
-  color-scheme:dark;
-  --bg:#04100e;
-  --bg-2:#0a1916;
-  --panel:rgba(151,252,228,.035);
-  --line:rgba(151,252,228,.14);
-  --line-strong:rgba(151,252,228,.32);
-  --text:#f3fbf9;
-  --muted:#93a8a3;
-  --accent:#97fce4;
-  --accent-2:#50d2c1;
-  --glow:rgba(80,210,193,.45);
-  --font:"Lexend",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --maxw:1040px;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font-family:var(--font);font-weight:300;font-size:14px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
-.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 20px}
-section{padding:90px 0;position:relative}
-h1,h2,h3{font-weight:300;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:clamp(32px,6vw,54px);line-height:1.12}
-h2{font-size:clamp(24px,4vw,34px);line-height:1.2}
-.sub{color:var(--muted);max-width:52ch;margin:14px auto 0;font-size:13.5px}
-.center{text-align:center}
-.grid-bg{background-image:linear-gradient(rgba(151,252,228,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(151,252,228,.045) 1px,transparent 1px);background-size:56px 56px}
-
-/* Buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:9px;font-size:12.5px;font-weight:400;white-space:nowrap;transition:transform .2s,box-shadow .2s,background .2s}
-.btn-solid{background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#04201b;box-shadow:0 0 22px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn-solid:hover{transform:translateY(-1px);box-shadow:0 0 34px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn-ghost{border:1px solid var(--line-strong);background:rgba(255,255,255,.02)}
-.btn-ghost:hover{background:rgba(151,252,228,.08)}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
-.pill{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;color:var(--muted);margin-bottom:16px}
-
-/* Nav */
-header{position:sticky;top:0;z-index:20;background:rgba(4,16,14,.72);backdrop-filter:blur(12px);border-bottom:1px solid rgba(151,252,228,.06)}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
-.logo{display:flex;align-items:center;gap:9px;font-weight:500;font-size:13px;letter-spacing:.14em}
-.logo svg{width:22px;height:22px;flex:none}
-.logo img{width:30px;height:30px;flex:none}
-img.orb-logo{width:104px;height:104px}
-.nav-links{display:flex;gap:30px;font-size:12.5px;color:var(--muted)}
-.nav-links a:hover{color:var(--text)}
-.nav-cta{display:flex;gap:10px}
-.x-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;transition:background .2s,border-color .2s}
-.x-btn:hover{background:rgba(151,252,228,.1);border-color:var(--line-strong)}
-.menu-btn{display:none;width:38px;height:38px;border:1px solid var(--line);border-radius:9px;align-items:center;justify-content:center}
-.menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:16px;height:1.5px;background:var(--text);position:relative;content:""}
-.menu-btn span::before{position:absolute;top:-5px}.menu-btn span::after{position:absolute;top:5px}
-
-/* Hero */
-.hero{padding:70px 0 60px;overflow:hidden;text-align:center}
-.hero .wrap{position:relative;z-index:2}
-.hero p.sub{font-size:14px}
-.hero .btn{margin-top:26px}
-.arcs{position:relative;height:clamp(200px,34vw,330px);margin-top:-30px;pointer-events:none}
-.arc{position:absolute;left:50%;width:max(1500px,170vw);aspect-ratio:1;border-radius:50%;transform:translateX(-50%)}
-.arc.top{bottom:52%;border-bottom:1.5px solid rgba(200,255,240,.95);box-shadow:0 26px 70px -18px var(--glow),inset 0 -40px 80px -40px rgba(80,210,193,.35);background:radial-gradient(ellipse at 50% 100%,rgba(80,210,193,.16),transparent 38%)}
-.arc.bot{top:52%;border-top:1.5px solid rgba(200,255,240,.95);box-shadow:0 -26px 70px -18px var(--glow),inset 0 40px 80px -40px rgba(80,210,193,.35);background:radial-gradient(ellipse at 50% 0%,rgba(80,210,193,.16),transparent 38%)}
-.arcs::after{content:"";position:absolute;left:50%;top:50%;width:60%;height:60px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(200,255,240,.35),transparent 70%);filter:blur(14px);animation:pulse 5s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.5}}
-.stats{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:16px 56px;margin-top:-56px;position:relative;z-index:2}
-.stat b{display:block;font-weight:400;font-size:17px;font-variant-numeric:tabular-nums}
-.stat span{font-size:10.5px;color:var(--muted)}
-.note{font-size:10.5px;color:var(--muted);opacity:.7;margin-top:18px}
-
-/* Ecosystem */
-.eco .btn{margin-top:22px}
-.orb-stage{position:relative;max-width:560px;margin:46px auto 0}
-#orb{display:block;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto}
-.orb-logo{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:74px;height:74px;filter:drop-shadow(0 0 18px var(--glow))}
-.prod{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-110px;position:relative;z-index:2;align-items:start}
-.prod-card{border:1px solid var(--line);border-radius:14px;background:rgba(8,22,19,.72);backdrop-filter:blur(8px);transition:border-color .25s,box-shadow .25s}
-.prod-card:hover,.prod-card.open{border-color:var(--line-strong);box-shadow:inset 0 0 40px rgba(80,210,193,.08)}
-.prod-card button{width:100%;padding:38px 10px 30px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:400}
-.chev{width:10px;height:10px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .3s}
-.open .chev{transform:rotate(225deg) translate(-3px,-3px)}
-.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
-.open>.fold{grid-template-rows:1fr}
-.fold>div{overflow:hidden}
-.prod-card .fold p{padding:0 14px 20px;font-size:12px;color:var(--muted);text-align:center}
-
-/* Live market */
-.live{margin-bottom:64px;text-align:left}
-.live-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.live-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:400}
-.live-title small{color:var(--muted);font-size:10.5px;font-weight:300}
-.live-title .dot{animation:pulse 1.6s ease-in-out infinite}
-.arrows{display:flex;align-items:center;gap:8px}
-.page-info{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px}
-.arrow{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-strong);display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.02);transition:background .2s,opacity .2s}
-.arrow:hover{background:rgba(151,252,228,.1)}
-.arrow:disabled{opacity:.35;cursor:default}
-.mkt{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
-.mrow{display:grid;grid-template-columns:24px minmax(0,1.6fr) 1fr 1fr 1fr;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid rgba(151,252,228,.07);font-size:12.5px;transition:background .2s}
-.mrow.head{border-top:0;font-size:10.5px;color:var(--muted)}
-.mrow>:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
-.mrow:not(.head):hover{background:rgba(80,210,193,.05)}
-.rank{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.tok-top{display:flex;align-items:center;gap:10px;min-width:0}
-.tok-badge{flex:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--line-strong);background:var(--bg-2);display:grid;place-items:center;font-size:7.5px;font-weight:500;color:var(--c)}
-.tok-name{min-width:0}
-.tok-name b{display:block;font-size:12.5px;font-weight:400}
-.tok-name span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.up{color:#6fd39a}.down{color:#ff6b6b}
-@media (max-width:560px){
-  .mrow{grid-template-columns:18px minmax(0,1.5fr) 1fr .9fr;padding:10px 12px;gap:8px}
-  .mrow .vol{display:none}
-}
-
-/* Token logos */
-.chain,.tok-badge{position:relative;overflow:hidden}
-.lg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
-.has-logo .lg{opacity:1}
-.has-logo{color:transparent!important}
-.has-logo b{visibility:hidden}
-
-.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px}
-.pager .page-info{margin:0;min-width:96px;text-align:center;font-size:11.5px}
-.pager-note{text-align:center;font-size:10.5px;color:var(--muted);margin-top:8px}
-.pager-note:empty{display:none}
-
-.tabs{display:flex;gap:7px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{padding:8px 11px;border-radius:9px;white-space:nowrap;border:1px solid var(--line);background:rgba(255,255,255,.02);font-size:11.5px;flex:none;color:var(--muted);transition:background .2s,color .2s,border-color .2s}
-.tab:hover{color:var(--text);border-color:var(--line-strong)}
-.tab[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent),var(--accent-2));color:#04201b;border-color:transparent;font-weight:400}
-.pairs{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px;padding-bottom:2px}
-.pairs::-webkit-scrollbar{display:none}
-.pairs-label{flex:none;font-size:11px;color:var(--muted);margin-right:2px}
-.chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
-.chip img{width:16px;height:16px;border-radius:50%;object-fit:cover}
-.chip:hover{color:var(--text);border-color:var(--line-strong)}
-.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:rgba(151,252,228,.1)}
-.mkt-empty{padding:26px 16px;text-align:center;font-size:12.5px;color:var(--muted)}
-
-/* Converge */
-.converge{padding-top:60px;overflow:hidden}
-.chains{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center}
-.chain{width:clamp(30px,6vw,42px);aspect-ratio:1;border-radius:11px;border:1px solid var(--line-strong);background:var(--bg-2);display:grid;place-items:center;box-shadow:0 0 18px rgba(80,210,193,.12)}
-.chain svg{width:52%;height:52%}
-.chain b{font-size:clamp(6px,1.25vw,9px);font-weight:500;letter-spacing:.02em;line-height:1;color:var(--c)}
-.lines{display:block;width:100%;height:clamp(150px,26vw,240px)}
-.lines path{fill:none;stroke:var(--accent-2);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.75;stroke-dasharray:1;stroke-dashoffset:0}
-.lines.draw path{animation:draw 2.2s ease forwards}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.converge .pill{margin-top:8px}
-.type{color:var(--accent)}
-.caret{display:inline-block;width:2px;height:.95em;background:var(--text);margin-left:3px;vertical-align:-.1em;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.diamond{position:absolute;left:50%;top:120px;width:260px;height:260px;transform:translateX(-50%) rotate(45deg);background:rgba(80,210,193,.03);pointer-events:none}
-
-/* Cards */
-.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
-.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;transition:border-color .25s,box-shadow .25s;text-align:left}
-.card:hover{border-color:var(--line-strong);box-shadow:inset 0 0 50px rgba(80,210,193,.07)}
-.card-art{height:150px;display:grid;place-items:center;position:relative}
-.rings{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
-.rings i{position:absolute;border:1px solid rgba(151,252,228,.1);border-radius:22px}
-.rings i:nth-child(1){width:96px;height:80px}.rings i:nth-child(2){width:136px;height:112px}.rings i:nth-child(3){width:178px;height:146px}.rings i:nth-child(4){width:222px;height:182px}.rings i:nth-child(5){width:268px;height:220px}
-.tile{position:relative;width:56px;height:56px;border-radius:14px;background:linear-gradient(180deg,#0f2622,#08130f);border:1px solid var(--line-strong);display:grid;place-items:center;box-shadow:0 0 30px rgba(80,210,193,.35),inset 0 0 14px rgba(80,210,193,.25)}
-.tile svg{width:26px;height:26px}
-.card-body{padding:6px 18px 22px}
-.card-body h3{font-size:16px;font-weight:400}
-.card-body p{font-size:12px;color:var(--muted);margin-top:4px}
-.after-cards{margin-top:30px}
-
-#work .card{background:radial-gradient(120% 70% at 50% 0%,rgba(80,210,193,.22),transparent 62%),radial-gradient(90% 60% at 50% 100%,rgba(80,210,193,.07),transparent 70%),linear-gradient(180deg,#0c1f1b,#06120f);box-shadow:inset 0 1px 0 rgba(200,255,240,.16)}
-#work .card-art::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(151,252,228,.09) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(151,252,228,.09) 1px,transparent 1px) 0 0/22px 22px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 15%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 45%,#000 15%,transparent 78%)}
-#work .card-art::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(80,210,193,.28),transparent 68%);filter:blur(6px)}
-#work .rings i{border-color:rgba(151,252,228,.16)}
-#work .tile{z-index:1}
-
-#work .card-art{height:auto;aspect-ratio:320/190;padding:6px 0}
-#work .art{position:relative;z-index:1;display:block;width:100%;height:100%;font-family:var(--font)}
-
-/* Security */
-.sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
-.audit{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
-.audit::before,.audit::after{content:"";position:absolute;top:38px;width:22px;height:1px;background:var(--line)}
-.audit::before{left:12px}.audit::after{right:12px}
-.ph{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:12px;font-weight:400;color:#bccbc7;letter-spacing:.04em}
-.ph i{width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;transform:rotate(45deg)}
-.audit small{font-size:10.5px;color:var(--muted)}
-.fund{grid-column:3;grid-row:2 / span 2;border:1px solid var(--line-strong);border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(80,210,193,.14),transparent 62%),var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px;min-height:200px;position:relative}
-.fund small{font-size:10.5px;color:var(--muted)}
-.fund svg{width:92px;height:104px;filter:drop-shadow(0 0 20px var(--glow))}
-.fund::before{content:"";position:absolute;inset:9px;background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/100% 100%;pointer-events:none;
-  background:radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) top left/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) top right/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) bottom left/4px 4px no-repeat,radial-gradient(circle at 2px 2px,rgba(255,255,255,.8) 1.2px,transparent 1.6px) bottom right/4px 4px no-repeat}
-
-/* Principles */
-.principle{position:relative}
-.principle .card-art{height:140px}
-.principle h3{padding:0 18px 22px;font-size:17px;text-align:center}
-.deco{position:absolute;inset:0;pointer-events:none;opacity:.55}
-.deco.cross{background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
-.deco.dash{background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 26px) center/100% 1px no-repeat}
-.deco.steps{background:
-  linear-gradient(var(--accent-2),var(--accent-2)) right 0 top 14px/26px 1px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) right 26px top 14px/1px 22px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) right 26px top 36px/26px 1px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) right 52px top 36px/1px 22px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) left 0 bottom 14px/26px 1px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) left 26px bottom 14px/1px 22px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) left 26px bottom 36px/26px 1px no-repeat,
-  linear-gradient(var(--accent-2),var(--accent-2)) left 52px bottom 36px/1px 22px no-repeat}
-
-/* FAQ */
-.faq{max-width:720px;margin:40px auto 0;display:flex;flex-direction:column;gap:10px}
-.qa{border:1px solid var(--line);border-radius:10px;background:linear-gradient(90deg,rgba(80,210,193,.07),rgba(80,210,193,.02));transition:border-color .25s}
-.qa.open{border-color:var(--line-strong)}
-.qa button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 18px;font-size:12.5px;text-align:left;font-weight:400}
-.plus{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);position:relative}
-.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.5px;background:var(--text);transform:translate(-50%,-50%);transition:transform .3s}
-.plus::after{transform:translate(-50%,-50%) rotate(90deg)}
-.open .plus::after{transform:translate(-50%,-50%) rotate(0)}
-.qa .fold p{padding:0 18px 16px;font-size:12.5px;color:var(--muted);max-width:65ch}
-
-/* Backers */
-.backers{display:grid;grid-template-columns:repeat(5,1fr);margin-top:44px;row-gap:34px}
-.backer{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px;border-left:1px solid var(--line);font-size:12.5px;font-weight:500;letter-spacing:.12em;color:#a6b6b2;text-transform:uppercase}
-.backer:nth-child(5n+1){border-left:0}
-.backer i{width:11px;height:11px;border:1.5px solid currentColor;border-radius:50%}
-.backer.extra{display:none}
-.backers.all .backer.extra{display:flex}
-.more{margin-top:28px;font-size:11.5px;color:var(--muted)}
-.more:hover{color:var(--text)}
-
-/* Footer */
-footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top:40px}
-.foot{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:30px}
-.foot .btn{margin-top:18px}
-.foot h4{font-size:12.5px;font-weight:400;margin-bottom:12px}
-.foot ul{list-style:none;display:flex;flex-direction:column;gap:7px;font-size:11.5px;color:var(--muted)}
-.foot ul a:hover{color:var(--text)}
-.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:44px;padding-top:20px;border-top:1px solid rgba(151,252,228,.08);font-size:11px;color:var(--muted)}
-.foot-bottom div{display:flex;gap:22px;align-items:center}
-.foot-bottom svg{width:16px;height:16px;fill:var(--muted)}
-.foot-bottom a:hover{color:var(--text)}
-
-/* Reveal: rests visible, only drifts */
-.rv{transform:translateY(18px);opacity:.55;transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .8s}
-.rv.in{transform:none;opacity:1}
-
-@media (max-width:820px){
-  .nav-links{display:none;position:absolute;top:60px;left:0;right:0;flex-direction:column;gap:0;background:rgba(4,16,14,.97);border-bottom:1px solid var(--line);padding:8px 20px 14px}
-  .nav-links.show{display:flex}
-  .nav-links a{padding:11px 0}
-  .menu-btn{display:flex}
-  .nav-cta .btn-ghost{display:none}
-  section{padding:64px 0}
-  .stats{grid-template-columns:repeat(2,auto);gap:18px 48px;margin-top:-20px}
-  .cards3{grid-template-columns:1fr}
-  .sec-grid{grid-template-columns:repeat(2,1fr)}
-  .fund{grid-column:1 / -1;grid-row:auto}
-  .prod{margin-top:-70px;gap:8px}
-  .prod-card button{padding:24px 6px 20px;font-size:11.5px}
-  .backers{grid-template-columns:repeat(2,1fr)}
-  .backer:nth-child(5n+1){border-left:1px solid var(--line)}
-  .backer:nth-child(2n+1){border-left:0}
-  .foot{grid-template-columns:1fr 1fr}
-  .foot>div:first-child{grid-column:1 / -1}
-}
-@media (max-width:400px){
-  .nav{gap:10px}
-  .logo{font-size:12px;letter-spacing:.08em;gap:7px}
-  .logo img{width:26px;height:26px}
-  .nav-cta .btn{padding:9px 12px;font-size:12px}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .rv{transform:none;opacity:1}
-  html{scroll-behavior:auto}
-}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -307,7 +26,8 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   <div class="wrap nav">
     <a href="#top" class="logo" aria-label="Montrabot home"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a>
     <nav class="nav-links" id="navLinks" aria-label="Main">
-      <a href="#markets">Markets</a>
+      <a href="#launches">Launches</a>
+      <a href="markets.html">Markets</a>
       <a href="#work">How it works</a>
       <a href="#about">About</a>
       <a href="#faq">FAQ</a>
@@ -339,27 +59,31 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   </div>
 </section>
 
+<section class="launches" id="launches">
+  <div class="wrap">
+    <h2>Launches</h2>
+    <div class="tabs" id="lcTabs" role="group" aria-label="Sort launches">
+      <button class="tab" type="button" data-view="new" aria-pressed="false">Newest</button>
+      <button class="tab" type="button" data-view="mcap" aria-pressed="true">Highest MCap</button>
+      <button class="tab" type="button" data-view="volume" aria-pressed="false">24h Volume</button>
+      <button class="tab" type="button" data-view="graduated" aria-pressed="false">Graduated</button>
+    </div>
+    <label class="search" for="lcSearch">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" aria-hidden="true"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500L14 14" stroke-linecap="round"/></svg>
+      <input id="lcSearch" type="search" placeholder="Search name or ticker" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="lc-grid" id="lcGrid"></div>
+    <div class="pager" id="lcPager">
+      <button class="arrow" id="lcPrev" aria-label="Previous page">&larr;</button>
+      <span class="page-info" id="lcPage"></span>
+      <button class="arrow" id="lcNext" aria-label="Next page">&rarr;</button>
+    </div>
+    <p class="pager-note" id="lcSrc"></p>
+  </div>
+</section>
+
 <section class="eco center" id="ecosystem">
   <div class="wrap">
-    <div class="live" id="markets">
-      <div class="tabs" id="mktTabs" role="group" aria-label="Token list">
-        <button class="tab" type="button" data-view="trending" aria-pressed="true">Trending</button>
-        <button class="tab" type="button" data-view="new" aria-pressed="false">New</button>
-        <button class="tab" type="button" data-view="graduating" aria-pressed="false">About to graduate</button>
-        <button class="tab" type="button" data-view="graduated" aria-pressed="false">Graduated</button>
-      </div>
-      <div class="pairs" id="mktPairs" role="group" aria-label="Pair"></div>
-      <div class="mkt">
-        <div class="mrow head"><span>#</span><span>Token</span><span>Price</span><span>24h</span><span class="vol">Market Cap</span></div>
-        <div id="mktBody"></div>
-      </div>
-      <div class="pager">
-        <button class="arrow" id="tokPrev" aria-label="Previous 10 tokens">&larr;</button>
-        <span class="page-info" id="mktPage"></span>
-        <button class="arrow" id="tokNext" aria-label="Next 10 tokens">&rarr;</button>
-      </div>
-      <p class="pager-note" id="mktSrc"></p>
-    </div>
     <span class="pill rv" id="about">Montrabot</span>
     <h2 class="rv">Launch on X, trade on Montra</h2>
     <p class="sub rv">Montrabot turns a post on X into a token on the Elysium network. Once the token is live, it trades on Montra like every other launch.</p>
@@ -377,7 +101,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
         </div>
         <div class="prod-card">
           <button aria-expanded="false">Track<span class="chev"></span></button>
-          <div class="fold"><div><p>Follow price, market cap and 24h change for every launch in the market list on this page.</p></div></div>
+          <div class="fold"><div><p>Follow price, market cap and 24h change for every launch on the Markets page.</p></div></div>
         </div>
       </div>
     </div>
@@ -484,7 +208,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
     <div class="faq" style="text-align:left">
       <div class="qa rv"><button aria-expanded="false">What is Montrabot?<span class="plus"></span></button><div class="fold"><div><p>Montrabot is a bot that launches tokens on the Elysium network from a post on X. Every token it launches trades on Montra.</p></div></div></div>
       <div class="qa rv"><button aria-expanded="false">How do I launch a token?<span class="plus"></span></button><div class="fold"><div><p>Post on X with the token name, ticker and image, and tag @Montra_Bot. The bot deploys the token on Elysium and replies with the details.</p></div></div></div>
-      <div class="qa rv"><button aria-expanded="false">Where can I trade?<span class="plus"></span></button><div class="fold"><div><p>On Montra. Every token launched through Montrabot gets a market there, and the market list on this page shows live prices from Montra.</p></div></div></div>
+      <div class="qa rv"><button aria-expanded="false">Where can I trade?<span class="plus"></span></button><div class="fold"><div><p>On Montra. Every token launched through Montrabot gets a market there, and the Markets page shows live prices from Montra.</p></div></div></div>
       <div class="qa rv"><button aria-expanded="false">What do I need?<span class="plus"></span></button><div class="fold"><div><p>An X account to launch. To trade, a wallet on Elysium with a little of the network token for fees.</p></div></div></div>
       <div class="qa rv"><button aria-expanded="false">Is Montrabot part of Montra?<span class="plus"></span></button><div class="fold"><div><p>No. Montrabot is an independent project that builds on Montra. New tokens are risky and their price can fall to zero, so only use money you can afford to lose.</p></div></div></div>
     </div>
@@ -499,7 +223,7 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
         <a href="#top" class="logo"><img src="logo.png" alt="" width="30" height="30">MONTRABOT</a><br>
         <a href="#work" class="btn btn-solid">Launch a Token</a>
       </div>
-      <div><h4>Products</h4><ul><li><a href="#work">Launch on X</a></li><li><a href="#markets">Markets</a></li><li><a href="#products">Trade on Montra</a></li></ul></div>
+      <div><h4>Products</h4><ul><li><a href="#work">Launch on X</a></li><li><a href="#launches">Launches</a></li><li><a href="markets.html">Markets</a></li><li><a href="#products">Trade on Montra</a></li></ul></div>
       <div><h4>Resources</h4><ul><li><a href="#faq">FAQ</a></li><li><a href="#work">How it works</a></li><li><a href="#about">About</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="#top">About</a></li><li><a href="#top">Careers</a></li><li><a href="#top">Press</a></li><li><a href="#top">Brand</a></li></ul></div>
     </div>
@@ -514,284 +238,6 @@ footer{border-top:1px solid rgba(151,252,228,.08);padding:60px 0 30px;margin-top
   </div>
 </footer>
 
-<script>
-(function(){
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Mobile menu
-  var menuBtn = document.getElementById('menuBtn'), navLinks = document.getElementById('navLinks');
-  menuBtn.addEventListener('click', function(){
-    var on = navLinks.classList.toggle('show');
-    menuBtn.setAttribute('aria-expanded', on);
-  });
-  navLinks.addEventListener('click', function(){ navLinks.classList.remove('show'); menuBtn.setAttribute('aria-expanded', false); });
-
-  // Accordions (product cards + FAQ)
-  document.querySelectorAll('.prod-card > button, .qa > button').forEach(function(b){
-    b.addEventListener('click', function(){
-      var open = b.parentElement.classList.toggle('open');
-      b.setAttribute('aria-expanded', open);
-    });
-  });
-
-  // Converging lines
-  var svg = document.getElementById('lines'), W = 800, H = 240, paths = '';
-  for (var i = 0; i < 8; i++){
-    var x = (i + .5) / 8 * W, bend = 70 + Math.abs(3.5 - i) * 22;
-    paths += '<circle cx="' + x + '" cy="6" r="2.5" fill="#97fce4"/>' +
-      '<path pathLength="1" d="M' + x + ' 8 C ' + x + ' ' + bend + ', ' + W/2 + ' ' + (H - 110) + ', ' + W/2 + ' ' + (H - 8) + '"/>';
-  }
-  svg.innerHTML = paths;
-
-  // Reveal + line draw
-  var rv = document.querySelectorAll('.rv');
-  if ('IntersectionObserver' in window && !reduce){
-    var io = new IntersectionObserver(function(es){
-      es.forEach(function(e){
-        if (!e.isIntersecting) return;
-        if (e.target === svg) svg.classList.add('draw'); else e.target.classList.add('in');
-        io.unobserve(e.target);
-      });
-    }, {threshold: .12});
-    rv.forEach(function(el){ io.observe(el); });
-    io.observe(svg);
-  } else { rv.forEach(function(el){ el.classList.add('in'); }); }
-
-  // Count-up stats (final values are already in the markup)
-  if (!reduce){
-    document.querySelectorAll('[data-count]').forEach(function(el){
-      var end = +el.dataset.count, dec = +el.dataset.dec || 0, pre = el.dataset.pre || '', suf = el.dataset.suf || '', t0 = null;
-      function step(t){
-        if (!t0) t0 = t;
-        var p = Math.min((t - t0) / 1400, 1), e = 1 - Math.pow(1 - p, 3);
-        el.textContent = pre + (end * e).toFixed(dec) + suf;
-        if (p < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    });
-  }
-
-  // Typewriter
-  var typeEl = document.getElementById('type'), words = ['$TKN1'], wi = 0, ci = words[0].length, del = true;
-  function tick(){
-    if (wi >= words.length) wi = 0;
-    var w = words[wi];
-    ci += del ? -1 : 1;
-    typeEl.textContent = w.slice(0, ci);
-    var wait = del ? 60 : 110;
-    if (!del && ci === w.length){ del = true; wait = 1600; }
-    else if (del && ci === 0){ del = false; wi = (wi + 1) % words.length; wait = 300; }
-    setTimeout(tick, wait);
-  }
-  if (!reduce) setTimeout(tick, 1800);
-
-  // Tokens come from Montra, the token market on Elysium. Sample rows show only if the request is blocked.
-  var MONTRA = 'https://api.montramarkets.xyz', PER = 10;
-  // Each tab maps to Montra's own sort and stage filters.
-  var VIEWS = {trending: 'sort=trending', 'new': 'sort=new', graduating: 'stage=graduating&sort=progress', graduated: 'stage=graduated&sort=trending'};
-  // Quote assets (pairs) on Montra. The list is refreshed from Montra's stats when the page loads.
-  var PAIRS = [['HYPE','0x0000000000000000000000000000000000000000'],['KNTQ','0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0'],['wQQQx','0x9039ebd84ee2a0e198eb265e692390762995872c'],['MONTRA','0x063f7cc5339f92a5fd7baf3d22233044fda1f327'],['wNVDAx','0x11265018bf2d5a99fb71efae73ad670203c1df44'],['wSPYx','0x437c847644ff22cbcf0ea56896aa25504aad93b4'],['EQTSLA','0x7559191f12413d122493fe43de6d0b4544c6579f'],['EQANT','0x529f5b123d6782f0a09f59587bc87d86adc65652'],['EQSPCX','0x8264c91cedfe6cc078116083d5a3e198c16b1898'],['ANT3L','0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83'],['NVDA3L','0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5']];
-  // Pair logos kept with the site. Other pairs use Montra's image when it has one.
-  var PAIR_IMG = {HYPE: 'pairs/hype.png', KNTQ: 'pairs/kntq.png', wQQQx: 'pairs/wqqqx.png', wNVDAx: 'pairs/wnvdax.png', wSPYx: 'pairs/wspyx.png', EQANT: 'pairs/eqant.png', EQSPCX: 'pairs/eqspcx.png'};
-  var ICON_ROW = ['HYPE', 'KNTQ', 'wQQQx', 'MONTRA', 'wNVDAx', 'wSPYx', 'EQANT', 'EQSPCX'];
-  var view = 'trending', pair = '';
-  var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
-  var mBody = document.getElementById('mktBody'), mSrc = document.getElementById('mktSrc'), mPage = document.getElementById('mktPage');
-  var prev = document.getElementById('tokPrev'), next = document.getElementById('tokNext');
-  var chainEls = document.querySelectorAll('.chain');
-  var rows = [], top = [], page = 1, pages = 1, isLive = false, timer = null;
-
-  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function num(v){ if (v == null || v === '') return null; var n = +v; return isFinite(n) ? n : null; }
-  function fmtPx(v){
-    if (v == null) return '—';
-    if (v >= 1000) return '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    if (v >= 1) return '$' + v.toFixed(2);
-    if (v <= 0) return '$0';
-    return '$' + v.toFixed(Math.min(14, Math.ceil(-Math.log10(v)) + 3));
-  }
-  function fmtVol(v){ if (v == null) return '—'; return '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(0)); }
-  function fmtPct(v){ return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
-  function short(v){ return '$' + (v >= 1e9 ? v / 1e9 + 'B' : v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'); }
-  function color(sym){ var h = 0; for (var i = 0; i < sym.length; i++) h = (h * 31 + sym.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
-  function list(j){
-    if (Array.isArray(j)) return j;
-    if (!j || typeof j !== 'object') return [];
-    var keys = ['tokens', 'results', 'items', 'data'];
-    for (var i = 0; i < keys.length; i++) if (Array.isArray(j[keys[i]])) return j[keys[i]];
-    return [];
-  }
-  function imgUrl(t){
-    var m = t.metadata || t.meta || {};
-    var u = [t.imageUrl, t.image, t.logo, t.logoUrl, t.logoURI, t.icon, t.iconUrl, t.avatar, m.image, m.imageUrl, m.logo].filter(function(v){ return typeof v === 'string' && v.trim(); })[0];
-    if (!u) return null;
-    u = u.trim();
-    if (/^ipfs:\/\//i.test(u)) u = 'https://ipfs.io/ipfs/' + u.replace(/^ipfs:\/\/(ipfs\/)?/i, '');
-    else if (/^ar:\/\//i.test(u)) u = 'https://arweave.net/' + u.slice(5);
-    else if (/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|bafy[a-z2-7]{50,})$/.test(u)) u = 'https://ipfs.io/ipfs/' + u;
-    else if (u.charAt(0) === '/') u = MONTRA + u;
-    return /^https?:/i.test(u) ? u : null;
-  }
-  function norm(t){
-    var q = t.quote || {}, qUsd = num(q.usd);
-    function usd(direct, raw){ var d = num(direct); if (d != null) return d; var r = num(raw); return r != null && qUsd != null ? r * qUsd : null; }
-    return {s: String(t.symbol || t.name || '?').trim().slice(0, 12), n: String(t.name || '').trim().slice(0, 40), a: String(t.address || ''),
-      px: usd(t.priceUsd, t.price), chg: num(t.change24hPct), mc: usd(t.marketCapUsd, t.marketCap), vol: usd(t.volume24hUsd, t.volume24h), img: imgUrl(t)};
-  }
-  var SAMPLE = [];
-  for (var si = 1; si <= 10; si++) SAMPLE.push({s: 'TKN' + si, n: 'Sample token', a: '', px: 1 / (si * si * 40), chg: (si % 3 - 1) * 1.7 + si / 10, mc: 9e6 / si, vol: 4e5 / si, img: null});
-
-  // Badge: ticker text, replaced by the token's own image when one loads.
-  function setBadge(box, t, len){
-    box.textContent = '';
-    box.classList.remove('has-logo');
-    box.style.setProperty('--c', color(t.s));
-    box.appendChild(el('b', '', t.s.slice(0, len || 4)));
-    if (!t.img) return;
-    var img = new Image();
-    img.className = 'lg'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-    img.onload = function(){ box.classList.add('has-logo'); };
-    img.onerror = function(){ img.remove(); };
-    img.src = t.img;
-    box.appendChild(img);
-  }
-
-  // Top tokens also fill the icon row and the typed headline.
-  var topKey = '';
-  function useTop(list2){
-    top = list2;
-    var key = list2.map(function(t){ return t.a + t.s; }).join('|');
-    if (key !== topKey){
-      topKey = key;
-      var w = list2.slice(0, 6).map(function(t){ return '$' + t.s; });
-      if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); }
-    }
-  }
-
-  // Market table
-  function render(){
-    mBody.textContent = '';
-    rows.forEach(function(r, i){
-      var row = el('div', 'mrow'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
-      setBadge(badge, r);
-      name.appendChild(el('b', '', r.s));
-      name.appendChild(el('span', '', r.n || 'Montra'));
-      topRow.appendChild(badge); topRow.appendChild(name);
-      row.appendChild(el('span', 'rank', (page - 1) * PER + i + 1));
-      row.appendChild(topRow);
-      row.appendChild(el('span', '', fmtPx(r.px)));
-      row.appendChild(el('span', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)));
-      row.appendChild(el('span', 'vol', fmtVol(r.mc)));
-      mBody.appendChild(row);
-    });
-    if (!rows.length) mBody.appendChild(el('div', 'mkt-empty', 'No tokens here right now.'));
-    mSrc.textContent = isLive ? '' : 'Sample prices';
-    mPage.textContent = 'Page ' + page + ' of ' + pages;
-    prev.disabled = page <= 1; next.disabled = page >= pages;
-  }
-  function load(){
-    clearTimeout(timer);
-    var want = page;
-    var want2 = view + '|' + pair;
-    fetch(MONTRA + '/api/tokens?' + VIEWS[view] + (pair ? '&quote=' + pair : '') + '&limit=' + PER + '&page=' + want)
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){
-        if (want !== page || want2 !== view + '|' + pair) return;
-        var out = list(j).map(norm);
-        rows = out; isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
-        render();
-        if (want === 1 && out.length) useTop(out);
-        timer = setTimeout(load, 10000);
-      })
-      .catch(function(){
-        if (!isLive){ rows = SAMPLE; pages = 1; render(); useTop(SAMPLE); }
-        timer = setTimeout(load, 30000);
-      });
-  }
-  prev.addEventListener('click', function(){ if (page > 1){ page--; load(); } });
-  next.addEventListener('click', function(){ if (page < pages){ page++; load(); } });
-  // Tabs and pair chips
-  var tabsEl = document.getElementById('mktTabs'), pairsEl = document.getElementById('mktPairs');
-  function press(box, btn){ box.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b === btn); }); }
-  function refresh(){ page = 1; pages = 1; rows = []; if (isLive){ mBody.textContent = ''; mBody.appendChild(el('div', 'mkt-empty', 'Loading\u2026')); } load(); }
-  tabsEl.addEventListener('click', function(e){
-    var b = e.target.closest('button'); if (!b || b.dataset.view === view) return;
-    view = b.dataset.view; press(tabsEl, b); refresh();
-  });
-  function drawPairs(){
-    pairsEl.textContent = '';
-    pairsEl.appendChild(el('span', 'pairs-label', 'Pair'));
-    [['All', '']].concat(PAIRS).forEach(function(q){
-      var b = el('button', 'chip'); b.type = 'button';
-      if (PAIR_IMG[q[0]]){ var ci = new Image(); ci.alt = ''; ci.src = PAIR_IMG[q[0]]; ci.onerror = function(){ this.remove(); }; b.appendChild(ci); }
-      b.appendChild(document.createTextNode(q[0])); b.dataset.quote = q[1]; b.setAttribute('aria-pressed', q[1] === pair);
-      pairsEl.appendChild(b);
-    });
-  }
-  pairsEl.addEventListener('click', function(e){
-    var b = e.target.closest('button'); if (!b || b.dataset.quote === pair) return;
-    pair = b.dataset.quote; press(pairsEl, b); refresh();
-  });
-  drawPairs();
-
-  // Icon row: the pair tokens, each with its logo. A pair without a logo shows its ticker.
-  chainEls.forEach(function(c, i){
-    var sym = ICON_ROW[i]; if (!sym) return;
-    var q = PAIRS.filter(function(x){ return x[0] === sym; })[0];
-    setBadge(c, {s: sym, img: PAIR_IMG[sym] || null}, 6);
-    if (PAIR_IMG[sym] || !q || /^0x0{40}$/.test(q[1])) return;
-    fetch(MONTRA + '/api/tokens/' + q[1])
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ var u = imgUrl(j.token || j); if (u){ PAIR_IMG[sym] = u; setBadge(c, {s: sym, img: u}, 6); drawPairs(); } })
-      .catch(function(){});
-  });
-
-  rows = SAMPLE; render(); useTop(SAMPLE); load();
-
-  // Headline stats from Montra. They stay as a dash if the request fails.
-  function compact(v){ return v == null ? '\u2014' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); }
-  fetch(MONTRA + '/api/stats')
-    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(st){
-      function pick(){ for (var i = 0; i < arguments.length; i++){ var v = num(st[arguments[i]]); if (v != null) return v; } return null; }
-      document.getElementById('stLaunch').textContent = compact(pick('tokensLaunched', 'launches', 'tokens', 'totalLaunches'));
-      // Add any pair Montra lists that is not in the built-in list.
-      (Array.isArray(st.byQuote) ? st.byQuote : []).forEach(function(q){
-        var a = String(q.quote || q.address || '').toLowerCase(), sym = String(q.symbol || '').trim().slice(0, 14);
-        if (/^0x[0-9a-f]{40}$/.test(a) && sym && !/^xyz:/i.test(sym) && !PAIRS.some(function(x){ return x[1] === a; })) PAIRS.push([sym, a]);
-      });
-      drawPairs();
-      document.getElementById('stVol').textContent = fmtVol(pick('volume24hUsd'));
-      document.getElementById('stHold').textContent = compact(pick('holders', 'totalHolders'));
-    })
-    .catch(function(){});
-
-  // Wireframe sphere
-  var c = document.getElementById('orb'), ctx = c.getContext('2d'), S = c.width, R = S * .36, ang = 0;
-  function orb(){
-    ctx.clearRect(0, 0, S, S);
-    var cx = S / 2, cy = S * .42;
-    var gl = ctx.createRadialGradient(cx, cy, R * .2, cx, cy, R * 1.25);
-    gl.addColorStop(0, 'rgba(80,210,193,.20)'); gl.addColorStop(1, 'rgba(80,210,193,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
-    var body = ctx.createRadialGradient(cx - R * .3, cy - R * .4, R * .1, cx, cy, R);
-    body.addColorStop(0, '#1d4a42'); body.addColorStop(.6, '#0a1a17'); body.addColorStop(1, '#04100e');
-    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
-    ctx.lineWidth = 1;
-    var N = 46;
-    for (var k = 0; k < N; k++){
-      var a = ang + k * Math.PI / N;
-      var rx = R * (1.02 + .22 * Math.sin(a * 2)), ry = R * (.28 + .5 * Math.abs(Math.cos(a)));
-      ctx.strokeStyle = (k % 2 ? 'rgba(80,210,193,' : 'rgba(151,252,228,') + (.10 + .16 * Math.abs(Math.sin(a))) + ')';
-      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, a * .9 + .4, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(200,255,240,.55)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
-    ang += .0022;
-    if (!reduce) requestAnimationFrame(orb);
-  }
-  orb();
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

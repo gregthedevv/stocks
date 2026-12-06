@@ -1,0 +1,343 @@
+/* Montrabot site script. Shared by index.html (home) and markets.html.
+   Each part starts only when its markup is on the page. Token data comes from Montra, the token market on Elysium. */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var MONTRA = 'https://api.montramarkets.xyz';
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- helpers ---------- */
+  var COLORS = ['#d9cfc9','#ff5a4a','#8fd14f','#58c7ff','#ffa94d','#f5c542','#6aa8ff','#ff4a5c','#7ee0c3','#c9a27a'];
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function num(v){ if (v == null || v === '') return null; var n = +v; return isFinite(n) ? n : null; }
+  function fmtPx(v){
+    if (v == null) return '—';
+    if (v >= 1000) return '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (v >= 1) return '$' + v.toFixed(2);
+    if (v <= 0) return '$0';
+    return '$' + v.toFixed(Math.min(14, Math.ceil(-Math.log10(v)) + 3));
+  }
+  function fmtVol(v){ if (v == null) return '—'; return '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : v.toFixed(2)); }
+  function fmtPct(v){ return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
+  function compact(v){ return v == null ? '—' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); }
+  function color(sym){ var h = 0; for (var i = 0; i < sym.length; i++) h = (h * 31 + sym.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+  function list(j){
+    if (Array.isArray(j)) return j;
+    if (!j || typeof j !== 'object') return [];
+    var keys = ['tokens', 'results', 'items', 'data'];
+    for (var i = 0; i < keys.length; i++) if (Array.isArray(j[keys[i]])) return j[keys[i]];
+    return [];
+  }
+  function imgUrl(t){
+    var m = t.metadata || t.meta || {};
+    var u = [t.imageUrl, t.image, t.logo, t.logoUrl, t.logoURI, t.icon, t.iconUrl, t.avatar, m.image, m.imageUrl, m.logo].filter(function(v){ return typeof v === 'string' && v.trim(); })[0];
+    if (!u) return null;
+    u = u.trim();
+    if (/^ipfs:\/\//i.test(u)) u = 'https://ipfs.io/ipfs/' + u.replace(/^ipfs:\/\/(ipfs\/)?/i, '');
+    else if (/^ar:\/\//i.test(u)) u = 'https://arweave.net/' + u.slice(5);
+    else if (/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|bafy[a-z2-7]{50,})$/.test(u)) u = 'https://ipfs.io/ipfs/' + u;
+    else if (u.charAt(0) === '/') u = MONTRA + u;
+    return /^https?:/i.test(u) ? u : null;
+  }
+  function norm(t){
+    var q = t.quote || {}, qUsd = num(q.usd), g = t.graduation || {};
+    function usd(direct, raw){ var d = num(direct); if (d != null) return d; var r = num(raw); return r != null && qUsd != null ? r * qUsd : null; }
+    var a = String(t.address || '');
+    return {s: String(t.symbol || t.name || '?').trim().slice(0, 12), n: String(t.name || '').trim().slice(0, 40), a: /^0x[0-9a-fA-F]{40}$/.test(a) ? a : '',
+      px: usd(t.priceUsd, t.price), chg: num(t.change24hPct), mc: usd(t.marketCapUsd, t.marketCap), vol: usd(t.volume24hUsd, t.volume24h),
+      img: imgUrl(t), stage: String(g.stage || '')};
+  }
+  function getJSON(path){ return fetch(MONTRA + path).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  var SAMPLE = [];
+  for (var si = 1; si <= 12; si++) SAMPLE.push({s: 'TKN' + si, n: 'Sample token', a: '', px: 1 / (si * si * 40), chg: (si % 3 - 1) * 1.7 + si / 10, mc: 9e6 / si, vol: 4e5 / si, img: null, stage: si % 4 === 0 ? 'graduated' : ''});
+
+  // Badge: ticker text, replaced by the token's own image when one loads.
+  function setBadge(box, t, len){
+    box.textContent = '';
+    box.classList.remove('has-logo');
+    box.style.setProperty('--c', color(t.s));
+    box.appendChild(el('b', '', t.s.slice(0, len || 4)));
+    if (!t.img) return;
+    var img = new Image();
+    img.className = 'lg'; img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.onload = function(){ box.classList.add('has-logo'); };
+    img.onerror = function(){ img.remove(); };
+    img.src = t.img;
+    box.appendChild(img);
+  }
+  function press(box, btn){ box.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b === btn); }); }
+
+  /* ---------- pairs (quote assets on Montra) ---------- */
+  var PAIRS = [['HYPE','0x0000000000000000000000000000000000000000'],['KNTQ','0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0'],['wQQQx','0x9039ebd84ee2a0e198eb265e692390762995872c'],['MONTRA','0x063f7cc5339f92a5fd7baf3d22233044fda1f327'],['wNVDAx','0x11265018bf2d5a99fb71efae73ad670203c1df44'],['wSPYx','0x437c847644ff22cbcf0ea56896aa25504aad93b4'],['EQTSLA','0x7559191f12413d122493fe43de6d0b4544c6579f'],['EQANT','0x529f5b123d6782f0a09f59587bc87d86adc65652'],['EQSPCX','0x8264c91cedfe6cc078116083d5a3e198c16b1898'],['ANT3L','0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83'],['NVDA3L','0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5']];
+  // Pair logos kept with the site. Other pairs use Montra's image when it has one.
+  var PAIR_IMG = {HYPE: 'pairs/hype.png', KNTQ: 'pairs/kntq.png', wQQQx: 'pairs/wqqqx.png', wNVDAx: 'pairs/wnvdax.png', wSPYx: 'pairs/wspyx.png', EQANT: 'pairs/eqant.png', EQSPCX: 'pairs/eqspcx.png'};
+  var ICON_ROW = ['HYPE', 'KNTQ', 'wQQQx', 'MONTRA', 'wNVDAx', 'wSPYx', 'EQANT', 'EQSPCX'];
+  var redrawPairs = function(){};
+
+  /* ---------- menu, accordions, reveal ---------- */
+  var menuBtn = $('menuBtn'), navLinks = $('navLinks');
+  if (menuBtn && navLinks){
+    menuBtn.addEventListener('click', function(){ var on = navLinks.classList.toggle('show'); menuBtn.setAttribute('aria-expanded', on); });
+    navLinks.addEventListener('click', function(){ navLinks.classList.remove('show'); menuBtn.setAttribute('aria-expanded', false); });
+  }
+  document.querySelectorAll('.prod-card > button, .qa > button').forEach(function(b){
+    b.addEventListener('click', function(){ var open = b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded', open); });
+  });
+
+  var svg = $('lines');
+  if (svg){
+    var W = 800, H = 240, paths = '';
+    for (var i = 0; i < 8; i++){
+      var x = (i + .5) / 8 * W, bend = 70 + Math.abs(3.5 - i) * 22;
+      paths += '<circle cx="' + x + '" cy="6" r="2.5" fill="#97fce4"/>' +
+        '<path pathLength="1" d="M' + x + ' 8 C ' + x + ' ' + bend + ', ' + W/2 + ' ' + (H - 110) + ', ' + W/2 + ' ' + (H - 8) + '"/>';
+    }
+    svg.innerHTML = paths;
+  }
+  var rv = document.querySelectorAll('.rv');
+  if ('IntersectionObserver' in window && !reduce){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (!e.isIntersecting) return;
+        if (e.target === svg) svg.classList.add('draw'); else e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, {threshold: .12});
+    rv.forEach(function(n){ io.observe(n); });
+    if (svg) io.observe(svg);
+  } else { rv.forEach(function(n){ n.classList.add('in'); }); }
+
+  /* ---------- home: typed headline ---------- */
+  var typeEl = $('type');
+  if (typeEl){
+    var words = [typeEl.textContent || '$TOKEN'], wi = 0, ci = words[0].length, del = true;
+    var tick = function(){
+      if (wi >= words.length) wi = 0;
+      var w = words[wi];
+      ci += del ? -1 : 1;
+      typeEl.textContent = w.slice(0, ci);
+      var wait = del ? 60 : 110;
+      if (!del && ci === w.length){ del = true; wait = 1600; }
+      else if (del && ci === 0){ del = false; wi = (wi + 1) % words.length; wait = 300; }
+      setTimeout(tick, wait);
+    };
+    if (!reduce) setTimeout(tick, 1800);
+    getJSON('/api/tokens?sort=trending&limit=6&page=1').then(function(j){
+      var w = list(j).map(function(t){ return '$' + norm(t).s; });
+      if (w.length){ words.length = 0; Array.prototype.push.apply(words, w); if (reduce) typeEl.textContent = w[0]; }
+    }).catch(function(){});
+  }
+
+  /* ---------- home: headline stats ---------- */
+  if ($('stLaunch')){
+    getJSON('/api/stats').then(function(st){
+      function pick(){ for (var i = 0; i < arguments.length; i++){ var v = num(st[arguments[i]]); if (v != null) return v; } return null; }
+      $('stLaunch').textContent = compact(pick('tokensLaunched', 'launches', 'tokens', 'totalLaunches'));
+      $('stVol').textContent = fmtVol(pick('volume24hUsd'));
+      $('stHold').textContent = compact(pick('holders', 'totalHolders'));
+    }).catch(function(){});
+  }
+
+  /* ---------- home: pair icon row ---------- */
+  document.querySelectorAll('.chain').forEach(function(c, i){
+    var sym = ICON_ROW[i]; if (!sym) return;
+    var q = PAIRS.filter(function(x){ return x[0] === sym; })[0];
+    setBadge(c, {s: sym, img: PAIR_IMG[sym] || null}, 6);
+    if (PAIR_IMG[sym] || !q || /^0x0{40}$/.test(q[1])) return;
+    getJSON('/api/tokens/' + q[1]).then(function(j){ var u = imgUrl(j.token || j); if (u){ PAIR_IMG[sym] = u; setBadge(c, {s: sym, img: u}, 6); redrawPairs(); } }).catch(function(){});
+  });
+
+  /* ---------- home: launches (cards) ---------- */
+  var lcGrid = $('lcGrid');
+  if (lcGrid){
+    (function(){
+      var PER = 12;
+      var VIEWS = {'new': 'sort=new', mcap: 'sort=mcap', volume: 'sort=volume', graduated: 'stage=graduated&sort=mcap'};
+      var tabs = $('lcTabs'), search = $('lcSearch'), prev = $('lcPrev'), next = $('lcNext'), info = $('lcPage'), src = $('lcSrc'), pager = $('lcPager');
+      var view = 'mcap', page = 1, pages = 1, rows = [], isLive = false, timer = null, query = '', seq = 0;
+      var COPY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.500" y="5.500" width="8" height="8" rx="1.500"/><path d="M10.500 5.500V4A1.500 1.500 0 009 2.500H4A1.500 1.500 0 002.500 4v5A1.500 1.500 0 004 10.500h1.500"/></svg>';
+      function card(r){
+        var c = el('article', 'lc'), pic = el('div', 'lc-img');
+        pic.style.setProperty('--c', color(r.s));
+        pic.appendChild(el('span', 'lc-ph', r.s.slice(0, 6)));
+        if (r.img){
+          var im = new Image(); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+          im.onerror = function(){ im.remove(); };
+          im.src = r.img; pic.appendChild(im);
+        }
+        if (r.stage === 'graduated') pic.appendChild(el('span', 'lc-badge', 'Graduated'));
+        else if (r.stage === 'graduating') pic.appendChild(el('span', 'lc-badge soon', 'About to graduate'));
+        pic.appendChild(el('span', 'lc-mcap', 'MCap ' + fmtVol(r.mc)));
+        c.appendChild(pic);
+        c.appendChild(el('h3', '', r.n || r.s));
+        c.appendChild(el('p', 'lc-sym', '$' + r.s));
+        var row = el('div', 'lc-row'); row.appendChild(el('span', '', '24h Volume')); row.appendChild(el('b', '', fmtVol(r.vol)));
+        var chg = el('b', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)); row.appendChild(chg);
+        c.appendChild(row);
+        if (r.a){
+          var ca = el('div', 'lc-ca'); ca.appendChild(el('code', '', r.a));
+          var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Copy contract address'); b.innerHTML = COPY;
+          b.addEventListener('click', function(){
+            var done = function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); };
+            try { navigator.clipboard.writeText(r.a).then(done, function(){}); } catch (e) {}
+          });
+          ca.appendChild(b); c.appendChild(ca);
+        }
+        return c;
+      }
+      function render(){
+        lcGrid.textContent = '';
+        rows.forEach(function(r){ lcGrid.appendChild(card(r)); });
+        if (!rows.length) lcGrid.appendChild(el('div', 'mkt-empty', query ? 'No token matches that search.' : 'No tokens here right now.'));
+        src.textContent = isLive ? '' : 'Sample tokens';
+        pager.hidden = !!query;
+        info.textContent = 'Page ' + page + ' of ' + pages;
+        prev.disabled = page <= 1; next.disabled = page >= pages;
+      }
+      function fail(){ if (!isLive){ rows = SAMPLE; pages = 1; render(); } }
+      function load(){
+        clearTimeout(timer);
+        var mine = ++seq, req;
+        if (query){
+          req = /^0x[0-9a-fA-F]{40}$/.test(query)
+            ? getJSON('/api/tokens/' + query.toLowerCase()).then(function(j){ return [j.token || j]; }, function(){ return []; })
+            : getJSON('/api/directory/search?q=' + encodeURIComponent(query) + '&limit=24').then(list);
+          req.then(function(ts){ if (mine !== seq) return; rows = ts.map(norm); isLive = true; render(); }).catch(function(){ if (mine === seq) fail(); });
+          return;
+        }
+        getJSON('/api/tokens?' + VIEWS[view] + '&limit=' + PER + '&page=' + page).then(function(j){
+          if (mine !== seq) return;
+          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
+          render();
+          timer = setTimeout(load, 20000);
+        }).catch(function(){ if (mine !== seq) return; fail(); timer = setTimeout(load, 30000); });
+      }
+      function loading(){ if (isLive){ lcGrid.textContent = ''; lcGrid.appendChild(el('div', 'mkt-empty', 'Loading…')); } }
+      tabs.addEventListener('click', function(e){
+        var b = e.target.closest('button'); if (!b) return;
+        view = b.dataset.view; press(tabs, b); query = ''; search.value = ''; page = 1; pages = 1; loading(); load();
+      });
+      var deb = null;
+      search.addEventListener('input', function(){
+        clearTimeout(deb);
+        deb = setTimeout(function(){
+          var q = search.value.trim();
+          query = (q.length >= 2) ? q : '';
+          page = 1; loading(); load();
+        }, 300);
+      });
+      search.form && search.form.addEventListener('submit', function(e){ e.preventDefault(); });
+      prev.addEventListener('click', function(){ if (page > 1){ page--; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
+      next.addEventListener('click', function(){ if (page < pages){ page++; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
+      rows = SAMPLE; render(); load();
+    })();
+  }
+
+  /* ---------- markets page: table ---------- */
+  var mBody = $('mktBody');
+  if (mBody){
+    (function(){
+      var PER = 10;
+      // Each tab maps to Montra's own sort and stage filters.
+      var VIEWS = {trending: 'sort=trending', 'new': 'sort=new', graduating: 'stage=graduating&sort=progress', graduated: 'stage=graduated&sort=trending'};
+      var mSrc = $('mktSrc'), mPage = $('mktPage'), prev = $('tokPrev'), next = $('tokNext'), tabsEl = $('mktTabs'), pairsEl = $('mktPairs');
+      var view = 'trending', pair = '', rows = [], page = 1, pages = 1, isLive = false, timer = null, seq = 0;
+      function render(){
+        mBody.textContent = '';
+        rows.forEach(function(r, i){
+          var row = el('div', 'mrow'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
+          setBadge(badge, r);
+          name.appendChild(el('b', '', r.s));
+          name.appendChild(el('span', '', r.n || 'Montra'));
+          topRow.appendChild(badge); topRow.appendChild(name);
+          row.appendChild(el('span', 'rank', (page - 1) * PER + i + 1));
+          row.appendChild(topRow);
+          row.appendChild(el('span', '', fmtPx(r.px)));
+          row.appendChild(el('span', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)));
+          row.appendChild(el('span', 'vol', fmtVol(r.mc)));
+          mBody.appendChild(row);
+        });
+        if (!rows.length) mBody.appendChild(el('div', 'mkt-empty', 'No tokens here right now.'));
+        mSrc.textContent = isLive ? '' : 'Sample prices';
+        mPage.textContent = 'Page ' + page + ' of ' + pages;
+        prev.disabled = page <= 1; next.disabled = page >= pages;
+      }
+      function load(){
+        clearTimeout(timer);
+        var mine = ++seq;
+        getJSON('/api/tokens?' + VIEWS[view] + (pair ? '&quote=' + pair : '') + '&limit=' + PER + '&page=' + page).then(function(j){
+          if (mine !== seq) return;
+          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
+          render();
+          timer = setTimeout(load, 10000);
+        }).catch(function(){
+          if (mine !== seq) return;
+          if (!isLive){ rows = SAMPLE.slice(0, PER); pages = 1; render(); }
+          timer = setTimeout(load, 30000);
+        });
+      }
+      function refresh(){ page = 1; pages = 1; rows = []; if (isLive){ mBody.textContent = ''; mBody.appendChild(el('div', 'mkt-empty', 'Loading…')); } load(); }
+      prev.addEventListener('click', function(){ if (page > 1){ page--; load(); } });
+      next.addEventListener('click', function(){ if (page < pages){ page++; load(); } });
+      tabsEl.addEventListener('click', function(e){
+        var b = e.target.closest('button'); if (!b || b.dataset.view === view) return;
+        view = b.dataset.view; press(tabsEl, b); refresh();
+      });
+      function drawPairs(){
+        pairsEl.textContent = '';
+        pairsEl.appendChild(el('span', 'pairs-label', 'Pair'));
+        [['All', '']].concat(PAIRS).forEach(function(q){
+          var b = el('button', 'chip'); b.type = 'button';
+          if (PAIR_IMG[q[0]]){ var ci = new Image(); ci.alt = ''; ci.src = PAIR_IMG[q[0]]; ci.onerror = function(){ this.remove(); }; b.appendChild(ci); }
+          b.appendChild(document.createTextNode(q[0]));
+          b.dataset.quote = q[1]; b.setAttribute('aria-pressed', q[1] === pair);
+          pairsEl.appendChild(b);
+        });
+      }
+      redrawPairs = drawPairs;
+      pairsEl.addEventListener('click', function(e){
+        var b = e.target.closest('button'); if (!b || b.dataset.quote === pair) return;
+        pair = b.dataset.quote; press(pairsEl, b); refresh();
+      });
+      drawPairs();
+      // MONTRA's own image, and any pair Montra lists that is not built in.
+      getJSON('/api/tokens/0x063f7cc5339f92a5fd7baf3d22233044fda1f327').then(function(j){ var u = imgUrl(j.token || j); if (u && !PAIR_IMG.MONTRA){ PAIR_IMG.MONTRA = u; drawPairs(); } }).catch(function(){});
+      getJSON('/api/stats').then(function(st){
+        (Array.isArray(st.byQuote) ? st.byQuote : []).forEach(function(q){
+          var a = String(q.quote || q.address || '').toLowerCase(), sym = String(q.symbol || '').trim().slice(0, 14);
+          if (/^0x[0-9a-f]{40}$/.test(a) && sym && !/^xyz:/i.test(sym) && !PAIRS.some(function(x){ return x[1] === a; })) PAIRS.push([sym, a]);
+        });
+        drawPairs();
+      }).catch(function(){});
+      rows = SAMPLE.slice(0, PER); render(); load();
+    })();
+  }
+
+  /* ---------- home: wireframe sphere ---------- */
+  var c = $('orb');
+  if (c){
+    var ctx = c.getContext('2d'), S = c.width, R = S * .36, ang = 0;
+    var orb = function(){
+      ctx.clearRect(0, 0, S, S);
+      var cx = S / 2, cy = S * .42;
+      var gl = ctx.createRadialGradient(cx, cy, R * .2, cx, cy, R * 1.25);
+      gl.addColorStop(0, 'rgba(80,210,193,.20)'); gl.addColorStop(1, 'rgba(80,210,193,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
+      var body = ctx.createRadialGradient(cx - R * .3, cy - R * .4, R * .1, cx, cy, R);
+      body.addColorStop(0, '#1d4a42'); body.addColorStop(.6, '#0a1a17'); body.addColorStop(1, '#04100e');
+      ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.lineWidth = 1;
+      var N = 46;
+      for (var k = 0; k < N; k++){
+        var a = ang + k * Math.PI / N;
+        var rx = R * (1.02 + .22 * Math.sin(a * 2)), ry = R * (.28 + .5 * Math.abs(Math.cos(a)));
+        ctx.strokeStyle = (k % 2 ? 'rgba(80,210,193,' : 'rgba(151,252,228,') + (.10 + .16 * Math.abs(Math.sin(a))) + ')';
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, a * .9 + .4, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(200,255,240,.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+      ang += .0022;
+      if (!reduce) requestAnimationFrame(orb);
+    };
+    orb();
+  }
+})();
