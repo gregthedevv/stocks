@@ -360,7 +360,7 @@
       var out = el('button', 'btn btn-ghost', 'Sign out'); out.type = 'button';
       out.addEventListener('click', function(){
         out.disabled = true;
-        fetch('/api/auth/logout', {method: 'POST', credentials: 'same-origin'}).then(function(){ location.reload(); }, function(){ out.disabled = false; });
+        fetch('/api/auth/logout', {method: 'POST', credentials: 'same-origin'}).then(function(){ clearCache(); location.reload(); }, function(){ out.disabled = false; });
       });
       dlg.appendChild(out);
       return;
@@ -392,45 +392,79 @@
     e.preventDefault();
     signIn(t.dataset.signin);
   });
-  // Show who is signed in on the menu button and the wallet page.
+  // Show who is signed in on the menu button.
+  var SIGN_HTML = null;
   function paintAuth(){
     document.querySelectorAll('.nav-sign [data-signin]').forEach(function(b){
-      if (!auth.user) return;
+      if (SIGN_HTML == null) SIGN_HTML = b.innerHTML;
+      if (!auth.user){ b.innerHTML = SIGN_HTML; return; }
       b.textContent = '';
       if (auth.user.avatar){ var im = new Image(); im.alt = ''; im.className = 'me-pic'; im.referrerPolicy = 'no-referrer'; im.src = auth.user.avatar; im.onerror = function(){ im.remove(); }; b.appendChild(im); }
       b.appendChild(document.createTextNode('@' + auth.user.username));
     });
-    var wb = document.querySelector('.panel [data-signin="wallet"]');
-    if (wb && auth.user) wb.textContent = 'Signed in as @' + auth.user.username;
   }
-  if (location.protocol === 'https:' || location.hostname === 'localhost'){
-    fetch('/api/auth/me', {credentials: 'same-origin'})
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ auth.ready = !!j.ready; auth.user = j.user && j.user.username ? j.user : null; paintAuth(); loadWallet(); })
-      .catch(function(){});
+  function paintSignedOut(){ auth.user = null; paintAuth(); walletState('out'); }
+
+  // Remember the last known account and wallet in this browser, so pages paint at once on the next visit.
+  // Only public details are kept here (handle, name, avatar address, wallet address). The session itself is an HttpOnly cookie.
+  var CACHE_KEY = 'mb_cache';
+  function getCache(){ try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && c.user && c.user.username ? c : null; } catch (e) { return null; } }
+  function setCache(patch){ try { var c = getCache() || {}; for (var k in patch) c[k] = patch[k]; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+  function clearCache(){ try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+
+  // Wallet page states: loading, signed out, wallet shown, or a message.
+  var wCard = $('walletCard'), wMsg = $('walletMsg'), wLoad = $('walletLoad'), wSign = $('signin');
+  function walletState(s, text){
+    if (!wCard) return;
+    wCard.hidden = s !== 'card';
+    wLoad.hidden = s !== 'loading';
+    wSign.hidden = s !== 'out';
+    wMsg.hidden = s !== 'msg';
+    if (s === 'msg') wMsg.textContent = text;
   }
-  // Wallet page: load the signed-in person's wallet from the server.
+  function showWallet(w, username){
+    if (!wCard || !w || !/^0x[0-9a-fA-F]{40}$/.test(w.address || '')) return false;
+    $('walletWho').textContent = 'Linked to @' + username + ' on X.';
+    $('walletAddr').textContent = w.address;
+    $('walletBal').textContent = w.hype != null ? w.hype + ' HYPE' : '—';
+    $('walletCopy').onclick = function(){
+      var b = this; try { navigator.clipboard.writeText(w.address).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {}
+    };
+    walletState('card');
+    return true;
+  }
   function loadWallet(){
-    var card = $('walletCard'), msg = $('walletMsg');
-    if (!card || !auth.user) return;
+    if (!wCard) return;
     fetch('/api/wallet', {credentials: 'same-origin'})
       .then(function(r){ return r.json().then(function(j){ return {status: r.status, j: j}; }); })
       .then(function(x){
         var j = x.j;
-        if (j.address && /^0x[0-9a-fA-F]{40}$/.test(j.address)){
-          $('walletWho').textContent = 'Linked to @' + auth.user.username + ' on X.';
-          $('walletAddr').textContent = j.address;
-          $('walletBal').textContent = j.hype != null ? j.hype + ' HYPE' : 'Could not read the balance';
-          $('walletCopy').onclick = function(){
-            var b = this; try { navigator.clipboard.writeText(j.address).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {}
-          };
-          card.hidden = false; msg.hidden = true;
-        } else {
-          msg.textContent = j.error || (j.ready === false ? 'You are signed in. Montrabot wallets are not connected yet.' : 'Your wallet could not be loaded.');
-          msg.hidden = false;
-        }
+        if (x.status === 401){ auth.user = null; clearCache(); paintAuth(); walletState('out'); return; }
+        if (j.address && auth.user && showWallet(j, auth.user.username)){ setCache({wallet: {address: j.address, hype: j.hype}}); return; }
+        if (!wCard.hidden) return;   // a cached wallet is already on screen: keep it
+        walletState('msg', j.error || (j.ready === false ? 'You are signed in. Montrabot wallets are not connected yet.' : 'Your wallet could not be loaded.'));
       })
-      .catch(function(){ msg.textContent = 'Your wallet could not be loaded.'; msg.hidden = false; });
+      .catch(function(){ if (wCard.hidden) walletState('msg', 'Your wallet could not be loaded. Check your connection and reload.'); });
+  }
+
+  var online = location.protocol === 'https:' || location.hostname === 'localhost';
+  var cached = getCache();
+  if (cached){
+    // Paint from the last visit straight away, then confirm with the server.
+    auth.ready = true; auth.user = cached.user; paintAuth();
+    if (!showWallet(cached.wallet, cached.user.username)) walletState('loading');
+  } else walletState(online ? 'loading' : 'out');
+  if (online){
+    // Ask who is signed in and, on the wallet page, load the wallet at the same time.
+    if (wCard && cached) loadWallet();
+    fetch('/api/auth/me', {credentials: 'same-origin'})
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){
+        auth.ready = !!j.ready; auth.user = j.user && j.user.username ? j.user : null;
+        if (auth.user){ setCache({user: auth.user}); paintAuth(); if (wCard && !cached) loadWallet(); }
+        else { clearCache(); paintSignedOut(); }
+      })
+      .catch(function(){ if (!cached) walletState('out'); });
   }
 
   // A short notice when X sent the person back without signing in.

@@ -474,3 +474,9 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .w-row .lc-ca code{flex:0 1 auto;font-size:12px;color:var(--text)}
 .wallet-card .need{margin:14px 0 0}
 #walletMsg{margin-bottom:14px;color:#f5c542}
+
+/* Wallet page loading state */
+.wallet-load{margin-bottom:16px;text-align:center;padding:34px 24px}
+.wallet-load p{margin:0 auto;animation:pulse 1.6s ease-in-out infinite}
+.wallet-load[hidden],.panel[hidden]{display:none}
+.page-main.two:has(#signin[hidden]){grid-template-columns:1fr}
