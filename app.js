@@ -664,9 +664,9 @@
     var amountOk = function(v){ return /^(max|all)$/i.test(v) || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0); };
     var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
 
-    var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price ZEP · price, market cap and volume',
-      'buy ZEP 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell ZEP 1000 · sell part of a token you hold', 'sell all ZEP · sell your whole balance of a token',
-      'swap 1 HYPE to ZEP · same as buy; swap 1000 ZEP to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 ZEP to 0x…',
+    var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price MONTRABOT · price, market cap and volume',
+      'buy MONTRABOT 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell MONTRABOT 1000 · sell part of a token you hold', 'sell all MONTRABOT · sell your whole balance of a token',
+      'swap 1 HYPE to MONTRABOT · same as buy; swap 1000 MONTRABOT to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 MONTRABOT to 0x…',
       'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
     function previewSwap(side, q, amount){
@@ -741,7 +741,7 @@
         (j.tokens || []).filter(okToken).forEach(function(t){ bot(fmtAmt(t.balance) + ' ' + t.symbol + (typeof t.usd === 'number' ? ' · ' + (t.usd < 0.01 ? '< $0.01' : fmtVol(t.usd)) : '')); });
       });
       else if (cmd === 'price'){
-        if (!w[1]) return bot('Use: price ZEP');
+        if (!w[1]) return bot('Use: price MONTRABOT');
         work = findMarket(w[1]).then(function(t){ var n = norm(t); bot(n.s + (n.n ? ' (' + n.n + ')' : '') + ' · ' + fmtPx(n.px) + ' · 24h ' + fmtPct(n.chg) + ' · market cap ' + fmtVol(n.mc) + ' · 24h volume ' + fmtVol(n.vol)); bot(t.address); });
       }
       else if (cmd === 'send'){
@@ -757,17 +757,17 @@
         });
       }
       else if (cmd === 'buy' || cmd === 'sell'){
-        // "sell all ZEP" and "sell all token ZEP" mean the same as "sell ZEP all".
+        // "sell all MONTRABOT" and "sell all token MONTRABOT" mean the same as "sell MONTRABOT all".
         if (cmd === 'sell' && /^(all|max)$/i.test(w[1] || '')){
           if (/^tokens?$/i.test(w[2] || '') && w[3]) w.splice(2, 1);
           if (w[2] && w.length === 3) w = [w[0], w[2], 'max'];
         }
-        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy ZEP 0.5 (the amount of the pair asset to spend)' : 'Use: sell ZEP 1000, or: sell all ZEP');
+        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy MONTRABOT 0.5 (the amount of the pair asset to spend)' : 'Use: sell MONTRABOT 1000, or: sell all MONTRABOT');
         work = previewSwap(cmd, w[1], amt(w[2])).then(showSwap);
       }
       else if (cmd === 'swap'){
         m = /^swap (\S+) (\S+) (?:to|for) (\S+)$/i.exec(text);
-        if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to ZEP, or: swap 1000 ZEP to HYPE');
+        if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to MONTRABOT, or: swap 1000 MONTRABOT to HYPE');
         var fromSym = m[2], toSym = m[3], selling = null;
         // Decide the side: if the wallet holds the first asset as a Montra token and the second is its pair, it is a sell.
         work = myWallet().then(function(j){
