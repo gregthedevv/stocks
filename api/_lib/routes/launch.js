@@ -1,9 +1,9 @@
 // Launches a token on Montra from the signed-in person's Montrabot wallet, without a post on X.
 // Two steps: a preview that checks the settings, then a confirmed launch that carries the image.
-const s = require('../_lib/session');
-const w = require('../_lib/wallet');
-const L = require('../_lib/launch');
-const lim = require('../_lib/limits');
+const s = require('../session');
+const w = require('../wallet');
+const L = require('../launch');
+const lim = require('../limits');
 
 const MAX_LAUNCH_FEE = 5n * 10n ** 16n;   // 0.05 HYPE
 function readBody(req){

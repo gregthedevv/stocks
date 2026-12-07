@@ -1,6 +1,6 @@
 // Recent activity of the signed-in person's Montrabot wallet, read from the Elysium block explorer.
-const s = require('../_lib/session');
-const w = require('../_lib/wallet');
+const s = require('../session');
+const w = require('../wallet');
 
 const EXPLORER_API = 'https://elysium.kinetiq.xyz/api';
 const KIND = { '0x9bfaf204': 'Swap', '0x579ba2d5': 'Launch', '0xa9059cbb': 'Send', '0x095ea7b3': 'Approve' };

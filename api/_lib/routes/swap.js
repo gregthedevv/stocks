@@ -1,8 +1,8 @@
 // Buys or sells a Montra token from the signed-in person's Montrabot wallet.
 // Two steps: a preview with a live quote, then a confirmed order. The swap goes through Montra's router on Elysium.
 // Transactions are signed by Privy, the wallet provider that holds the key, then broadcast by this function.
-const s = require('../_lib/session');
-const w = require('../_lib/wallet');
+const s = require('../session');
+const w = require('../wallet');
 
 const SLIPPAGE_BPS = 300n;   // the order is cancelled by the network if it would return over 3% less than the previewed quote
 

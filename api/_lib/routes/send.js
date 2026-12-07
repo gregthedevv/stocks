@@ -1,8 +1,8 @@
 // Sends HYPE, or a token the wallet holds, from the signed-in person's Montrabot wallet to another address on Elysium.
 // The transaction is signed by Privy, the wallet provider that holds the key, then broadcast to Elysium by this function.
-const s = require('../_lib/session');
-const w = require('../_lib/wallet');
-const kv = require('../_lib/kv');
+const s = require('../session');
+const w = require('../wallet');
+const kv = require('../kv');
 
 // Guards on money leaving a wallet. A send worth this much or more must be confirmed a second time,
 // and a wallet cannot send more than the daily limit in one UTC day. Both are in US dollars at Montra's price.

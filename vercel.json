@@ -2,7 +2,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
-    "api/bot/run.js": { "maxDuration": 60 },
-    "api/wallet/launch.js": { "maxDuration": 60 }
+    "api/bot/run.js": {
+      "maxDuration": 60
+    },
+    "api/wallet/[action].js": {
+      "maxDuration": 60
+    }
   }
 }
