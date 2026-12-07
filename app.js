@@ -153,7 +153,7 @@
         'new': function(x, y){ return y.at - x.at; }, old: function(x, y){ return x.at - y.at; },
         mcap: function(x, y){ return (y.mc || 0) - (x.mc || 0); }, volume: function(x, y){ return (y.vol || 0) - (x.vol || 0); }, graduated: function(x, y){ return (y.mc || 0) - (x.mc || 0); }
       };
-      var all = [];
+      var all = [], loaded = false;
       var tabs = $('lcTabs'), search = $('lcSearch'), prev = $('lcPrev'), next = $('lcNext'), info = $('lcPage'), src = $('lcSrc'), pager = $('lcPager');
       var view = 'mcap', page = 1, pages = 1, rows = [], isLive = false, timer = null, query = '', seq = 0;
       var COPY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.500" y="5.500" width="8" height="8" rx="1.500"/><path d="M10.500 5.500V4A1.500 1.500 0 009 2.500H4A1.500 1.500 0 002.500 4v5A1.500 1.500 0 004 10.500h1.500"/></svg>';
@@ -220,7 +220,8 @@
         pages = Math.max(1, Math.ceil(picked.length / PER)); if (page > pages) page = pages;
         rows = picked.slice((page - 1) * PER, page * PER);
         isLive = true;
-        if (!all.length){ showNone(true); return; }
+        // "No launches yet" only once the list has really come back empty, never while it is still loading.
+        if (!all.length){ if (loaded) showNone(true); else waiting(); return; }
         showNone(false);
         render();
       }
@@ -234,6 +235,8 @@
         }).then(function(ts){
           if (mine !== seq) return;
           all = ts.filter(function(r){ return r && r.a; });
+          loaded = true;
+          try { localStorage.setItem('mb_launches', JSON.stringify(all.slice(0, 60))); } catch (e) {}
           show();
           timer = setTimeout(load, 30000);
         }).catch(function(){ if (mine !== seq) return; fail(); timer = setTimeout(load, 30000); });
@@ -255,7 +258,13 @@
       search.form && search.form.addEventListener('submit', function(e){ e.preventDefault(); });
       prev.addEventListener('click', function(){ if (page > 1){ page--; show(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
       next.addEventListener('click', function(){ if (page < pages){ page++; show(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
-      showNone(true); load();
+      // Paint the last visit's list at once, then refresh it. On a first visit show a loading note, not "No launches yet".
+      function waiting(){ tabs.hidden = true; search.closest('.search').hidden = true; pager.hidden = true; lcGrid.textContent = ''; lcGrid.appendChild(el('div', 'mkt-empty', 'Loading launches\u2026')); }
+      try {
+        var saved = JSON.parse(localStorage.getItem('mb_launches') || '[]');
+        if (Array.isArray(saved)) all = saved.filter(function(r){ return r && typeof r.s === 'string' && typeof r.n === 'string' && /^0x[0-9a-fA-F]{40}$/.test(r.a || '') && (r.img == null || /^https:\/\//.test(r.img)); });
+      } catch (e) { all = []; }
+      show(); load();
     })();
   }
 
