@@ -101,7 +101,8 @@
         <div class="cmd-table two">
           <div><b>This website</b><span class="ok">Live</span></div>
           <div><b>Markets page</b><span class="ok">Live, data from Montra</span></div>
-          <div><b>Launches list</b><span class="ok">Live, empty until the first launch</span></div>
+          <div><b>Launching through @Montra_Bot</b><span class="warn">Being switched on</span></div>
+          <div><b>Launches list</b><span class="warn">Not live yet</span></div>
           <div><b>Sign in with X</b><span class="ok">Live</span></div>
           <div><b>Wallet: address, balances, send HYPE and tokens</b><span class="ok">Live</span></div>
           <div><b>Terminal: buy, sell, send</b><span class="ok">Live</span></div>
@@ -112,10 +113,11 @@
       <section id="quickstart">
         <h2>Quick start</h2>
         <ol>
+          <li><b>Sign in with X on this site once.</b> That creates your Montrabot wallet. Send it a little HYPE on Elysium for gas: see <a href="/wallet">Wallet</a>.</li>
           <li><b>Follow <a href="https://x.com/Montra_Bot" target="_blank" rel="noopener">@Montra_Bot</a></b> on X so you can find its replies.</li>
           <li><b>Post your launch.</b> Tag the bot with <code>launch</code>, a name and a ticker, and attach an image. Add a pair and a fee if you want something other than HYPE and 1%.</li>
-          <li><b>Wait for the reply.</b> The bot answers with the contract address and the token's Montra link.</li>
-          <li><b>Trade.</b> The token has a market on Montra straight away. It also appears under Launches on this site.</li>
+          <li><b>Wait for the reply.</b> The bot answers with the token's contract address, usually within a couple of minutes.</li>
+          <li><b>Trade.</b> The token has a market on Montra straight away, and you can buy and sell it from the <a href="/terminal">Terminal</a>.</li>
         </ol>
       </section>
 
@@ -141,38 +143,48 @@ fee: 1</pre>
           <div><b>image</b><span>Required. Attached to the post.</span></div>
           <div><b>pair</b><span>Optional. One of the pairs Montra lists. HYPE if you leave it out.</span></div>
           <div><b>fee</b><span>Optional. 1, 2, 3, 5 or 10, the percent charged on every trade. 1 if you leave it out.</span></div>
+          <div><b>snipe</b><span>Optional. Anti-snipe window in seconds: 5, 10, 30, 60, 300, 900 or 1800. Off if you leave it out. See <a href="#fees">Fees</a>.</span></div>
+          <div><b>desc</b><span>Optional. A short description shown on the token's page.</span></div>
         </div>
         <p class="eg-label">Example reply from the bot</p>
-        <pre class="eg">$ZEP is live on Elysium
+        <pre class="eg">$ZEP is live on Elysium.
 
 Name: Zeropo
-Pair: HYPE
-Fee: 1% per trade
 CA: 0x...
+Pair: HYPE · Fee: 1%
 
-Trade on Montra: [link]</pre>
+Trade it on Montra.</pre>
         <h3>What happens next</h3>
         <ol>
           <li>The bot reads the post and checks the name, ticker and image, and the pair and fee if you set them.</li>
-          <li>It sends one transaction to Montra. That single transaction creates the token, opens its pool and locks the liquidity.</li>
-          <li>It replies to your post with the pair, the fee, the contract address and the Montra link.</li>
+          <li>It copies the image to Montra's metadata service and sends one transaction from <b>your Montrabot wallet</b>. That single transaction creates the token, opens its pool and locks the liquidity.</li>
+          <li>It replies to your post with the contract address, the pair and the fee.</li>
         </ol>
+        <p>Because the launch is sent from your own Montrabot wallet, you are the token's creator on Montra and the creator's share of the trading fees is paid to that wallet.</p>
+        <h3>What you need first</h3>
+        <ul>
+          <li><b>A Montrabot wallet.</b> Sign in with X on this site once. The bot matches your X account to that wallet.</li>
+          <li><b>A little HYPE in it.</b> The launch pays its own gas from your wallet. If there is not enough, the bot replies with the amount needed and your deposit address, and sends nothing.</li>
+          <li><b>One still image</b> attached to the post: PNG, JPG, WebP or GIF, up to 2 MB.</li>
+        </ul>
+        <h3>If something is wrong</h3>
+        <p>The bot replies saying what to fix, such as a missing image or an unknown pair, and nothing is sent. One post launches at most one token: tagging the bot again with a new post starts a new launch.</p>
         <h3>Cost</h3>
-        <p>Every launch needs gas, paid in HYPE. Montra may also charge a launch fee when one is set, shown before the transaction is signed. Montra's docs give no fixed amount for either.</p>
+        <p>Every launch needs gas, paid in HYPE from your Montrabot wallet. Montra's own launch fee is zero at the time of writing. If Montra sets one, it is added to the transaction, and the bot does not launch when it is above 0.05 HYPE.</p>
         <h3>On this site</h3>
-        <p><b>Launch a Token</b> on the home page asks you to sign in with X first.</p>
+        <p><b>Launch a Token</b> on the home page asks you to sign in with X first, then opens a post to @Montra_Bot for you to fill in.</p>
       </section>
 
       <section id="settings">
         <h2>Launch settings</h2>
-        <p>Montra lets a launch set the options below. With Montrabot you choose the pair and the fee tier in your post. How the bot sets the remaining options will be listed here before it goes live.</p>
+        <p>Montra lets a launch set the options below. With Montrabot you choose the pair, the fee tier and the anti-snipe window in your post. The rest is fixed: the standard supply of 1 billion tokens, creator fees to your own Montrabot wallet, and no first buy.</p>
         <div class="cmd-table">
           <div><b>Pair</b><span>Set with <code>pair:</code>. HYPE by default, or another asset Montra lists. It is the token's pair for life. See <a href="#pairs">Pairs</a>.</span></div>
-          <div><b>Supply</b><span>Any whole number from 1 billion to 1 quadrillion tokens, with 18 decimals.</span></div>
+          <div><b>Supply</b><span>Montra allows 1 billion to 1 quadrillion tokens, with 18 decimals. Montrabot launches use 1 billion.</span></div>
           <div><b>Fee tier</b><span>Set with <code>fee:</code>. 1% by default, or 2%, 3%, 5% or 10% of every trade.</span></div>
-          <div><b>Fee recipient</b><span>One wallet, a split between 2 to 4 recipients, or the token's holders.</span></div>
-          <div><b>Anti-snipe fee</b><span>Optional, on pairs that offer it. See <a href="#fees">Fees</a>.</span></div>
-          <div><b>First buy</b><span>Optional. Made in the same transaction as the launch, at the pool's normal fee.</span></div>
+          <div><b>Fee recipient</b><span>Montra allows one wallet, a split between 2 to 4 recipients, or the token's holders. Montrabot launches pay your Montrabot wallet.</span></div>
+          <div><b>Anti-snipe fee</b><span>Set with <code>snipe:</code>. Off by default. See <a href="#fees">Fees</a>.</span></div>
+          <div><b>First buy</b><span>Montra allows one in the launch transaction. Montrabot launches make none: buy from the <a href="/terminal">Terminal</a> afterwards.</span></div>
         </div>
         <p>The opening market cap is the same whatever supply is chosen. Montra aims it at about $3.5k.</p>
       </section>

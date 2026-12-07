@@ -38,6 +38,16 @@ async function rpc(method, params){
   return j.result;
 }
 
+// Like rpc, for calls whose answer may be an object or nothing yet (a receipt, for one).
+async function rpcAny(method, params){
+  const r = await fetch(ELYSIUM_RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params }) });
+  if (!r.ok) throw new Error('rpc ' + r.status);
+  const j = await r.json();
+  if (j.error){ const e = new Error('rpc error'); e.rpc = j.error; throw e; }
+  return j.result == null ? null : j.result;
+}
+
 // Base units to a decimal string with up to `shown` decimals, rounded down, without floating point.
 function formatUnits(v, decimals, shown){
   let n;
@@ -201,4 +211,4 @@ function swapData(pool, zeroForOne, amountIn, minOut, recipient, deadline){ retu
 async function allowance(token, owner, spender){ return wInt(await call(token, SEL.allowance + pad(owner.slice(2)) + pad(spender.slice(2))), 0); }
 function approveData(spender, amount){ return SEL.approve + pad(spender.slice(2)) + h32(amount); }
 
-module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings, signAndSend, poolFor, poolQuote, swapData, allowance, approveData, ZERO };
+module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings, signAndSend, poolFor, poolQuote, swapData, allowance, approveData, ZERO, REGISTRY, rpcAny };
