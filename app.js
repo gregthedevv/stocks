@@ -648,7 +648,7 @@
         tkPage.querySelectorAll('.panel, .tk-head, .tk-ca, .tk-cols').forEach(function(n){ n.hidden = true; n.style.display = 'none'; });
         return;
       }
-      var raw = null, tok = null, quoteSym = 'HYPE', quoteUsd = null, quoteAddr = '', side = 'buy', mine = null, stepNow = 'edit', pending = null, iv = '15m';
+      var raw = null, tok = null, quoteSym = 'HYPE', quoteUsd = null, quoteAddr = '', side = 'buy', mine = null, stepNow = 'edit', pending = null, iv = '5m';
       $('tkAddr').textContent = addr;
       $('tkCopy').onclick = function(){ var b = this; try { navigator.clipboard.writeText(addr).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {} };
       $('tkMontra').href = 'https://montramarkets.xyz/token/' + addr;
@@ -694,7 +694,7 @@
       /* chart: one line, US dollars, with a crosshair and readout */
       var NS = 'http://www.w3.org/2000/svg', LINE = '#2fb5a4';
       var sv = function(tag, attrs){ var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; };
-      var when = function(ms, long){ var d = new Date(ms), p = function(n){ return String(n).padStart(2, '0'); }; var hm = p(d.getHours()) + ':' + p(d.getMinutes()), day = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; return long ? day + ', ' + hm : (iv === '5m' || iv === '15m' ? hm : day); };
+      var when = function(ms, long){ var d = new Date(ms), p = function(n){ return String(n).padStart(2, '0'); }; var hm = p(d.getHours()) + ':' + p(d.getMinutes()), day = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; return long ? day + ', ' + hm : (iv === '1h' || iv === '24h' ? day : hm); };
       function drawChart(pts){
         var box = $('tkPlot'); box.textContent = '';
         if (pts.length < 2){ box.appendChild(el('p', 'fine', 'Not enough trades yet to draw a chart.')); return; }
@@ -736,19 +736,25 @@
         box.appendChild(svg); box.appendChild(tip);
       }
       function loadChart(){
-        getJSON('/api/tokens/' + addr + '/candles?interval=' + iv + '&limit=96').then(function(j){
-          drawChart((Array.isArray(j.candles) ? j.candles : []).map(function(c){ var p = num(c.close), u = num(c.quoteUsd); return {t: num(c.t), v: p != null && u != null ? p * u : null}; }).filter(function(p){ return p.t && p.v != null && p.v > 0; }));
+        // Each tab is the time between points. Montra has no 30-minute candles, so that one takes every second 15-minute close.
+        var src = {'1m': ['1m', 96, 1], '5m': ['5m', 96, 1], '30m': ['15m', 192, 2], '1h': ['1h', 96, 1], '24h': ['1d', 96, 1]}[iv] || ['5m', 96, 1], asked = iv;
+        getJSON('/api/tokens/' + addr + '/candles?interval=' + src[0] + '&limit=' + src[1]).then(function(j){
+          if (asked !== iv) return;
+          var pts = (Array.isArray(j.candles) ? j.candles : []).map(function(c){ var p = num(c.close), u = num(c.quoteUsd); return {t: num(c.t), v: p != null && u != null ? p * u : null}; }).filter(function(p){ return p.t && p.v != null && p.v > 0; });
+          pts.sort(function(x, y){ return x.t - y.t; });
+          if (src[2] > 1) pts = pts.filter(function(p, i){ return (pts.length - 1 - i) % src[2] === 0; });   // keep the newest point and every second one before it
+          drawChart(pts);
         }).catch(function(){ var box = $('tkPlot'); box.textContent = ''; box.appendChild(el('p', 'fine', 'The chart could not be loaded right now.')); });
       }
       $('tkRange').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; iv = b.dataset.iv; press($('tkRange'), b); loadChart(); });
 
       /* recent trades */
       function loadTrades(){
-        getJSON('/api/tokens/' + addr + '/trades?limit=12').then(function(j){
+        getJSON('/api/tokens/' + addr + '/trades?limit=6').then(function(j){
           var box = $('tkTrades'), list2 = Array.isArray(j.trades) ? j.trades : [];
           box.textContent = '';
           if (!list2.length) return box.appendChild(el('p', 'fine', 'No trades yet.'));
-          list2.forEach(function(t){
+          list2.slice(0, 6).forEach(function(t){
             if (!/^0x[0-9a-fA-F]{64}$/.test(t.txHash || '')) return;
             var row = el('a', 'w-act'), left = el('div', '');
             row.href = EXPLORER + '/tx/' + t.txHash; row.target = '_blank'; row.rel = 'noopener';

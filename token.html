@@ -75,11 +75,12 @@
     <section class="panel tk-chart" aria-label="Price chart">
       <div class="tk-chart-top">
         <h2>Price, US dollars</h2>
-        <div class="tabs" id="tkRange" role="group" aria-label="Chart range">
-          <button class="tab" type="button" data-iv="5m" aria-pressed="false">8h</button>
-          <button class="tab" type="button" data-iv="15m" aria-pressed="true">1d</button>
-          <button class="tab" type="button" data-iv="1h" aria-pressed="false">4d</button>
-          <button class="tab" type="button" data-iv="4h" aria-pressed="false">16d</button>
+        <div class="tabs" id="tkRange" role="group" aria-label="Chart interval">
+          <button class="tab" type="button" data-iv="1m" aria-pressed="false">1m</button>
+          <button class="tab" type="button" data-iv="5m" aria-pressed="true">5m</button>
+          <button class="tab" type="button" data-iv="30m" aria-pressed="false">30m</button>
+          <button class="tab" type="button" data-iv="1h" aria-pressed="false">1h</button>
+          <button class="tab" type="button" data-iv="24h" aria-pressed="false">24h</button>
         </div>
       </div>
       <div class="tk-plot" id="tkPlot"><p class="fine">Loading chart…</p></div>
@@ -139,6 +140,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
