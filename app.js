@@ -736,8 +736,8 @@
         box.appendChild(svg); box.appendChild(tip);
       }
       function loadChart(){
-        // Each tab is the time between points. Montra has no 30-minute candles, so that one takes every second 15-minute close.
-        var src = {'1m': ['1m', 96, 1], '5m': ['5m', 96, 1], '30m': ['15m', 192, 2], '1h': ['1h', 96, 1], '24h': ['1d', 96, 1]}[iv] || ['5m', 96, 1], asked = iv;
+        // Each tab is the time between points, as Montra provides them.
+        var src = {'1m': ['1m', 96, 1], '5m': ['5m', 96, 1], '15m': ['15m', 96, 1], '1h': ['1h', 96, 1], '24h': ['1d', 96, 1]}[iv] || ['5m', 96, 1], asked = iv;
         getJSON('/api/tokens/' + addr + '/candles?interval=' + src[0] + '&limit=' + src[1]).then(function(j){
           if (asked !== iv) return;
           var pts = (Array.isArray(j.candles) ? j.candles : []).map(function(c){ var p = num(c.close), u = num(c.quoteUsd); return {t: num(c.t), v: p != null && u != null ? p * u : null}; }).filter(function(p){ return p.t && p.v != null && p.v > 0; });
