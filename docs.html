@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 
@@ -101,11 +101,12 @@
         <div class="cmd-table two">
           <div><b>This website</b><span class="ok">Live</span></div>
           <div><b>Markets page</b><span class="ok">Live, data from Montra</span></div>
-          <div><b>Launching through @Montra_Bot</b><span class="warn">Being switched on</span></div>
+          <div><b>Launching through @Montra_Bot on X</b><span class="ok">Live</span></div>
+          <div><b>Launching from the Terminal</b><span class="ok">Live</span></div>
           <div><b>Launches list</b><span class="warn">Not live yet</span></div>
           <div><b>Sign in with X</b><span class="ok">Live</span></div>
-          <div><b>Wallet: address, balances, send HYPE and tokens</b><span class="ok">Live</span></div>
-          <div><b>Terminal: buy, sell, send</b><span class="ok">Live</span></div>
+          <div><b>Wallet: address, balances, activity, send HYPE and tokens</b><span class="ok">Live</span></div>
+          <div><b>Terminal: buy, sell, send, launch</b><span class="ok">Live</span></div>
         </div>
         <p>Parts marked <i>Not live yet</i> are described so you know what is coming. They do not work today, and nothing on those pages moves funds.</p>
       </section>
@@ -174,7 +175,7 @@ Launched by @you via Montrabot</pre>
         <h3>Cost</h3>
         <p>Every launch needs gas, paid in HYPE from your Montrabot wallet. Montra's own launch fee is zero at the time of writing. If Montra sets one, it is added to the transaction, and the bot does not launch when it is above 0.05 HYPE.</p>
         <h3>On this site</h3>
-        <p><b>Launch a Token</b> on the home page asks you to sign in with X first, then opens a post to @Montra_Bot for you to fill in.</p>
+        <p><b>Launch a Token</b> on the home page asks you to sign in with X first, then offers two ways: a post to @Montra_Bot for you to fill in, or the <a href="/terminal">Terminal</a>, where <code>launch name: My Token ticker: TKN</code> asks for the logo image and launches without a post. Both use the same settings and send the launch from your Montrabot wallet.</p>
       </section>
 
       <section id="settings">
@@ -277,9 +278,12 @@ Launched by @you via Montrabot</pre>
 
       <section id="wallet-doc">
         <h2>Wallet</h2>
-        <p>Each X account gets its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page shows your address, with a copy button, your HYPE balance and the tokens the wallet holds, and lets you send HYPE or any of those tokens to any Elysium address. A send has two steps, review then confirm, and cannot be undone. Every send needs a little HYPE in the wallet for the network fee. Token balances come from Montra and can lag a few moments behind the network. Buying and selling happen in the <a href="#terminal-doc">Terminal</a>. Still to come:</p>
+        <p>Each X account gets its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page shows your address, with a copy button, your HYPE balance and the tokens the wallet holds, and lets you send HYPE or any of those tokens to any Elysium address. A send has two steps, review then confirm, and cannot be undone. Every send needs a little HYPE in the wallet for the network fee. Token balances come from Montra and can lag a few moments behind the network. The page also lists the wallet's recent activity, read from the Elysium explorer. Buying and selling happen in the <a href="#terminal-doc">Terminal</a>.</p>
+        <h3>Send limits</h3>
+        <p>To limit the damage if someone else gets into your X account, a send worth $100 or more asks for a second confirmation, and one wallet can send out at most $1,000 in a day (the day resets at 00:00 UTC). Values use Montra's price. A token Montra has no price for is not counted. Trades in the Terminal are not sends, so they do not count.</p>
+        <p>Still to come:</p>
         <ul>
-          <li><b>Activity:</b> each launch, swap and transfer.</li>
+          <li><b>Exporting the wallet's key</b>, so you can move to a wallet you hold yourself.</li>
         </ul>
         <p>A Montrabot wallet is created and held for you by the service, so treat it like an exchange balance. Keep only what you plan to trade in it, and withdraw the rest to a wallet whose keys you hold.</p>
       </section>
@@ -300,6 +304,8 @@ Launched by @you via Montrabot</pre>
           <div><code>sell all MONTRABOT</code><span>Sell your whole balance of a token.</span></div>
           <div><code>swap 1 HYPE to MONTRABOT</code><span>Another way to write a buy or a sell.</span></div>
           <div><code>send 5 HYPE to 0x...</code><span>Transfer HYPE or a token to any Elysium address.</span></div>
+          <div><code>launch name: My Token ticker: TKN</code><span>Launch a token from your wallet. Takes the same options as a post to the bot, then asks for the logo image.</span></div>
+          <div><code>history</code><span>Your wallet's recent activity.</span></div>
           <div><code>try again</code><span>Repeat the last command that ended in an error.</span></div>
         </div>
         <ul>
@@ -360,7 +366,7 @@ Launched by @you via Montrabot</pre>
         <h3>Where do the numbers on this site come from?</h3>
         <p>From Montra's public data. This site does not set or change any price.</p>
         <h3>Why is Launches empty?</h3>
-        <p>It shows only tokens launched through Montrabot, and none exist yet.</p>
+        <p>The list on the home page is not connected yet. Tokens launched through Montrabot are on Montra and tradeable straight away: use the contract address from the bot's reply.</p>
         <h3>Are sign-in, the wallet and the terminal live?</h3>
         <p>Yes. The <a href="#status">What is live</a> table lists what works today and what does not yet.</p>
       </section>
@@ -421,6 +427,6 @@ Launched by @you via Montrabot</pre>
     </div>
   </div>
 </footer>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

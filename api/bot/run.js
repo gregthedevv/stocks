@@ -12,8 +12,6 @@ const L = require('../_lib/launch');
 const WINDOW_MIN = 20;           // how far back to look for mentions
 const MAX_REPLIES = 4;           // per pass
 const MAX_LAUNCH_FEE = 5n * 10n ** 16n;   // 0.05 HYPE: above this the bot does not launch on someone's behalf
-const hex = function(n){ return '0x' + BigInt(n).toString(16); };
-const sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
 const sameKey = function(a, b){ const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
 
 // The reply for a finished launch. It carries the token's Montra link, which X bills at its higher rate for posts with a link.
@@ -38,55 +36,30 @@ async function handle(m, dry, state){
   if (row.error) return { say: row.error };
   if (row.launchFee > MAX_LAUNCH_FEE) return { say: 'Montra\'s launch fee is ' + w.formatWei(row.launchFee) + ' HYPE right now, which is more than I launch with. Try again later.' };
 
-  const factory = await L.factoryAddress(), salt = L.saltFor(m.id);
-  const token = await L.predictToken(factory, wallet.address, salt, row.configId);
-  if (!w.okAddress(token) || token === w.ZERO) throw new Error('predict');
+  const salt = L.saltFor(m.id), prep = await L.prepare(wallet, row, salt), token = prep.token;
   // Already launched from this post (an earlier pass got as far as the launch but not the reply).
-  if (await w.rpc('eth_getCode', [token, 'latest']) !== '0x') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token };
+  if (prep.exists) return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token };
   // Only one launch per pass, and none while this wallet has a transaction still confirming.
-  if (state.launched) return { later: true };
-  const counts = await Promise.all([w.rpc('eth_getTransactionCount', [wallet.address, 'latest']), w.rpc('eth_getTransactionCount', [wallet.address, 'pending'])]);
-  if (BigInt(counts[1]) > BigInt(counts[0])) return { later: true };
+  if (state.launched || prep.busy) return { later: true };
 
   const source = 'https://x.com/' + (m.username || 'i') + '/status/' + m.id;
   if (dry) return { say: '(dry run) would launch $' + cmd.ticker + ' at ' + token, token: token };
-  const uris = await L.uploadMetadata(cmd, m.photo, source);
-  if (uris.error) return { say: uris.error };
-
-  const data = L.launchData(cmd, uris, source, row.configId, salt, process.env.MONTRA_BUILDER_CODE || '');
-  const call = { from: wallet.address, to: factory, data: data, value: hex(row.launchFee) };
-  const got = await Promise.all([w.rpc('eth_getBalance', [wallet.address, 'latest']), w.rpc('eth_gasPrice', [])]);
-  const balance = BigInt(got[0]), gasPrice = BigInt(got[1]) * 12n / 10n + 1n;
-  let gas;
-  try { gas = BigInt(await w.rpc('eth_estimateGas', [call])) * 13n / 10n; }
-  catch (e) {
-    const why = e.rpc && typeof e.rpc.message === 'string' ? e.rpc.message : '';
-    if (/insufficient funds|exceeds allowance|balance/i.test(why) || balance < 1500000n * gasPrice)
-      return { say: 'Your Montrabot wallet needs a little HYPE for gas (about ' + w.formatWei(2000000n * gasPrice + row.launchFee) + ' HYPE).\n\nDeposit to ' + wallet.address + ' on Elysium, then tag me again.' };
-    state.notes.push('estimate failed for ' + m.id + ': ' + why.slice(0, 160));
+  const sent = await L.sendLaunch(wallet, cmd, row, prep, salt, { url: m.photo }, source, process.env.MONTRA_BUILDER_CODE || '');
+  if (sent.error) return { say: sent.error };
+  if (sent.needGas != null) return { say: 'Your Montrabot wallet needs a little HYPE for gas (about ' + w.formatWei(sent.needGas) + ' HYPE).\n\nDeposit to ' + wallet.address + ' on Elysium, then tag me again.' };
+  if (sent.rejected != null){
+    state.notes.push('estimate failed for ' + m.id + ': ' + sent.rejected);
     return { say: 'Montra did not accept this launch, so nothing was sent. Check the name, ticker and image, then tag me again.' };
   }
-  if (gas > 6000000n) return { say: 'This launch needs more gas than I allow. Nothing was sent.' };
-  if (balance < row.launchFee + gas * gasPrice)
-    return { say: 'Your Montrabot wallet needs a little HYPE for gas (about ' + w.formatWei(row.launchFee + gas * gasPrice) + ' HYPE).\n\nDeposit to ' + wallet.address + ' on Elysium, then tag me again.' };
-
+  if (sent.tooMuchGas) return { say: 'This launch needs more gas than I allow. Nothing was sent.' };
   state.launched = true;
-  let hash;
-  try {
-    hash = await w.signAndSend(wallet.id, { to: factory, value: hex(row.launchFee), data: data, chain_id: w.CHAIN_ID, nonce: Number(BigInt(counts[1])), gas_limit: hex(gas), gas_price: hex(gasPrice), type: 0 });
-  } catch (e) {
-    state.notes.push('send failed for ' + m.id + ': ' + (e.stage || '') + ' ' + (e.why || ''));
+  if (sent.sendFailed){
+    state.notes.push('send failed for ' + m.id + ': ' + sent.why);
     return { say: 'I could not send the launch. Nothing was spent. Tag me again in a minute.' };
   }
-  // Wait for the network to confirm, then answer with the token's address.
-  for (let i = 0; i < 20; i++){
-    await sleep(1500);
-    let rc = null;
-    try { rc = await w.rpcAny('eth_getTransactionReceipt', [hash]); } catch (e) {}
-    if (rc && rc.status === '0x1') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token, hash: hash };
-    if (rc && rc.status === '0x0') return { say: 'The launch was sent but failed on the network. Only the gas was spent. Tag me again to retry.', hash: hash };
-  }
-  return { later: true, hash: hash };   // not confirmed yet: the next pass finds the token and replies
+  if (sent.status === 'live') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token, hash: sent.hash };
+  if (sent.status === 'failed') return { say: 'The launch was sent but failed on the network. Only the gas was spent. Tag me again to retry.', hash: sent.hash };
+  return { later: true, hash: sent.hash };   // not confirmed yet: the next pass finds the token and replies
 }
 
 module.exports = async function handler(req, res){

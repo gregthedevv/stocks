@@ -15,4 +15,8 @@ async function set(key, value){ await command(['SET', key, JSON.stringify(value)
 async function lock(key, seconds){ return (await command(['SET', key, '1', 'EX', String(seconds), 'NX'])) === 'OK'; }
 async function unlock(key){ try { await command(['DEL', key]); } catch (e) {} }
 
-module.exports = { ready, get, set, lock, unlock };
+// A running total that clears itself after `seconds`.
+async function total(key){ const v = await command(['GET', key]); const n = Number(v); return isFinite(n) ? n : 0; }
+async function add(key, amount, seconds){ await command(['INCRBYFLOAT', key, String(amount)]); await command(['EXPIRE', key, String(seconds)]); }
+
+module.exports = { ready, get, set, lock, unlock, total, add };

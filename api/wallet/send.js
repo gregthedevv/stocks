@@ -2,6 +2,13 @@
 // The transaction is signed by Privy, the wallet provider that holds the key, then broadcast to Elysium by this function.
 const s = require('../_lib/session');
 const w = require('../_lib/wallet');
+const kv = require('../_lib/kv');
+
+// Guards on money leaving a wallet. A send worth this much or more must be confirmed a second time,
+// and a wallet cannot send more than the daily limit in one UTC day. Both are in US dollars at Montra's price.
+const CONFIRM_USD = Number(process.env.SEND_CONFIRM_USD) > 0 ? Number(process.env.SEND_CONFIRM_USD) : 100;
+const LIMIT_USD = Number(process.env.SEND_LIMIT_USD) > 0 ? Number(process.env.SEND_LIMIT_USD) : 1000;
+const money = function(n){ return '$' + (n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2)); };
 
 function readBody(req){
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
@@ -90,6 +97,19 @@ module.exports = async function handler(req, res){
   }
   tx.chain_id = w.CHAIN_ID; tx.nonce = Number(nonce); tx.gas_limit = hex(gasLimit); tx.gas_price = hex(gasPrice); tx.type = 0;
 
+  // What the send is worth, when Montra has a price for the asset.
+  const price = await w.usdPrice(token);
+  const usd = price == null ? null : price * Number(w.formatUnits(sent, decimals, 6));
+  const dayKey = 'mb:sent:' + session.id + ':' + new Date().toISOString().slice(0, 10);
+  if (usd != null && kv.ready()){
+    let used = 0;
+    try { used = await kv.total(dayKey); } catch (e) {}
+    if (used + usd > LIMIT_USD)
+      return s.json(res, 429, { error: 'This would pass your daily send limit of ' + money(LIMIT_USD) + '. You can send about ' + money(Math.max(0, LIMIT_USD - used)) + ' more today. The limit resets at 00:00 UTC.' });
+  }
+  if (usd != null && usd >= CONFIRM_USD && body.big !== true)
+    return s.json(res, 409, { needConfirm: true, usd: usd, error: 'This send is worth about ' + money(usd) + '. Check the address once more, then confirm again to send.' });
+
   let signed;
   try {
     const r = await w.privy('/v1/wallets/' + encodeURIComponent(wallet.id) + '/rpc', { body: {
@@ -106,6 +126,7 @@ module.exports = async function handler(req, res){
 
   try {
     const hash = await w.rpc('eth_sendRawTransaction', [signed]);
+    if (usd != null && kv.ready()){ try { await kv.add(dayKey, usd, 2 * 86400); } catch (e) {} }
     s.json(res, 200, { ok: true, hash: hash, to: to, token: token, amount: w.formatUnits(sent, decimals, 6), from: wallet.address });
   } catch (e) {
     const why = e.rpc && typeof e.rpc.message === 'string' ? e.rpc.message.slice(0, 140) : '';

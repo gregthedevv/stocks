@@ -350,10 +350,12 @@
       dlg.appendChild(who); dlg.appendChild(h);
       dlg.appendChild(el('p', 'signin-why', 'Signed in as @' + auth.user.username + '.'));
       if (why === 'launch'){
-        dlg.appendChild(el('p', 'fine', 'Launching from this site is not live yet. For now, post to @Montra_Bot on X.'));
+        dlg.appendChild(el('p', 'fine', 'Launch by posting to @Montra_Bot on X with an image, or from the Terminal here. Either way the launch is sent from your Montrabot wallet, which needs a little HYPE for gas.'));
         var post = el('a', 'btn btn-solid', 'Post to @Montra_Bot'); post.target = '_blank'; post.rel = 'noopener';
         post.href = 'https://x.com/intent/post?text=' + encodeURIComponent('@Montra_Bot launch\nname: \nticker: \npair: HYPE\nfee: 1');
         dlg.appendChild(post);
+        var viaTerm = el('a', 'btn btn-ghost', 'Launch in the Terminal'); viaTerm.href = '/terminal';
+        dlg.appendChild(viaTerm);
       }
       var out = el('button', 'btn btn-ghost', 'Sign out'); out.type = 'button';
       out.addEventListener('click', function(){
@@ -436,6 +438,7 @@
     };
     drawTokens(w.tokens);
     walletState('card');
+    if (!showWallet.activity){ showWallet.activity = true; loadActivity(); }
     return true;
   }
   // Shorten a balance for display: "12,206,365.54".
@@ -485,10 +488,35 @@
       .catch(function(){ if (wCard.hidden) walletState('msg', 'Your wallet could not be loaded. Check your connection and reload.'); });
   }
 
+  // Wallet page: recent activity, read from the block explorer by the server.
+  function ago(sec){ var d = Math.max(0, Date.now() / 1000 - sec); return d < 60 ? 'just now' : d < 3600 ? Math.floor(d / 60) + 'm ago' : d < 86400 ? Math.floor(d / 3600) + 'h ago' : Math.floor(d / 86400) + 'd ago'; }
+  function moveText(e){
+    if (e.failed) return 'Failed';
+    var parts = (e.moves || []).map(function(m){ return (m.dir === 'out' ? '−' : '+') + fmtAmt(m.amount) + ' ' + m.symbol; });
+    return parts.length ? parts.join('  ') : e.kind === 'Approve' ? 'Allowed Montra to trade a token' : e.kind === 'Launch' ? 'New token' : '';
+  }
+  function okActivity(e){ return e && /^0x[0-9a-fA-F]{64}$/.test(e.hash || '') && typeof e.kind === 'string'; }
+  function loadActivity(){
+    var box = $('walletActivity');
+    if (!box) return;
+    fetch('/api/wallet/history', {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+      box.textContent = '';
+      if (!Array.isArray(j.items)) return box.appendChild(el('p', 'fine', j.error || 'Activity could not be loaded right now.'));
+      var items = j.items.filter(okActivity);
+      if (!items.length) return box.appendChild(el('p', 'fine', 'Nothing yet.'));
+      items.slice(0, 12).forEach(function(e){
+        var row = el('a', 'w-act' + (e.failed ? ' failed' : '')), left = el('div', ''), right = el('div', 'w-act-when', ago(e.time));
+        row.href = 'https://elysium.kinetiq.xyz/tx/' + e.hash; row.target = '_blank'; row.rel = 'noopener';
+        left.appendChild(el('b', '', e.kind)); left.appendChild(el('span', '', moveText(e)));
+        row.appendChild(left); row.appendChild(right); box.appendChild(row);
+      });
+    }).catch(function(){ box.textContent = ''; box.appendChild(el('p', 'fine', 'Activity could not be loaded right now.')); });
+  }
+
   // Wallet page: send HYPE to another address. Two steps: review, then confirm.
   var sForm = $('sendForm');
   if (sForm){
-    var sTo = $('sendTo'), sAmt = $('sendAmt'), sAsset = $('sendAsset'), sNote = $('sendNote'), sGo = $('sendGo'), sBack = $('sendBack'), sStep = 'edit';
+    var sTo = $('sendTo'), sAmt = $('sendAmt'), sAsset = $('sendAsset'), sNote = $('sendNote'), sGo = $('sendGo'), sBack = $('sendBack'), sStep = 'edit', sBig = false;
     var note = function(kind, text){ sNote.hidden = !text; sNote.className = 'send-note' + (kind ? ' ' + kind : ''); sNote.textContent = text || ''; };
     var step = function(s){
       sStep = s;
@@ -498,7 +526,7 @@
       sBack.hidden = s !== 'confirm';
     };
     $('sendMax').onclick = function(){ sAmt.value = 'max'; note('', ''); };
-    sBack.onclick = function(){ step('edit'); note('', ''); };
+    sBack.onclick = function(){ sBig = false; step('edit'); note('', ''); };
     sForm.addEventListener('submit', function(e){
       e.preventDefault();
       if (sStep === 'busy') return;
@@ -511,15 +539,17 @@
         return note('', 'Send ' + (amt !== 'max' ? amt + ' ' + sym : token ? 'all your ' + sym : 'your whole HYPE balance, less the network fee,') + ' to ' + to + '? This cannot be undone.');
       }
       step('busy'); note('', 'Sending…');
-      fetch('/api/wallet/send', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: to, amount: amt, token: token || undefined})})
+      fetch('/api/wallet/send', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: to, amount: amt, token: token || undefined, big: sBig || undefined})})
         .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, status: r.status, j: j}; }); })
         .then(function(x){
+          if (x.status === 409 && x.j.needConfirm){ sBig = true; step('confirm'); return note('err', x.j.error); }
+          sBig = false;
           step('edit');
           if (x.status === 401){ clearCache(); paintSignedOut(); return; }
           if (!x.ok || !x.j.hash) return note('err', x.j.error || 'The transfer did not go through.');
           sTo.value = ''; sAmt.value = '';
           note('ok', 'Sent ' + x.j.amount + ' ' + sym + '. Transaction ' + x.j.hash + '. Your balance updates once the network confirms it.');
-          setTimeout(loadWallet, 4000);
+          setTimeout(function(){ loadWallet(); loadActivity(); }, 4000);
         })
         .catch(function(){ step('edit'); note('err', 'No answer from the server. Check your balance before trying again, because the transfer may have gone through.'); });
     });
@@ -686,7 +716,7 @@
     var HELP = ['balance · what your wallet holds', 'portfolio · your holdings in dollars, largest first', 'deposit · your address and how to fund the wallet', 'price MONTRABOT · price, market cap and volume',
       'buy MONTRABOT 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell MONTRABOT 1000 · sell part of a token you hold', 'buy MONTRABOT $5 · spend about $5 worth of the pair asset', 'sell 50% MONTRABOT · sell a share of a token you hold', 'sell all MONTRABOT · sell your whole balance of a token',
       'swap 1 HYPE to MONTRABOT · same as buy; swap 1000 MONTRABOT to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 MONTRABOT to 0x…',
-      'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
+      'launch name: My Token ticker: TKN \u00b7 launch a token from your wallet (asks for an image)', 'history \u00b7 your wallet\'s recent activity', 'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
     // Trim a number to at most 6 decimals, as plain text.
     var plain = function(n){ return n.toFixed(6).replace(/\.?0+$/, ''); };
@@ -697,6 +727,41 @@
       return (part.slice(0, part.length - d) + (d ? '.' + part.slice(-d) : '')).replace(/\.?0+$/, '') || '0';
     };
     // The amount may be a plain number, "max", a dollar value ("$5") or, for sells, a share ("50%").
+    // Scales a chosen picture down to at most 512 pixels and returns it as base64, so the upload stays small.
+    function shrinkImage(file){
+      return new Promise(function(done, fail){
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function(){
+          try {
+            var max = 512, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            var data = c.toDataURL('image/png');
+            URL.revokeObjectURL(url);
+            done({type: 'image/png', data: data.slice(data.indexOf(',') + 1)});
+          } catch (e) { fail(e); }
+        };
+        im.onerror = function(){ URL.revokeObjectURL(url); fail(new Error('image')); };
+        im.src = url;
+      });
+    }
+    function placeLaunch(o){
+      bot('Uploading the image and sending the launch…');
+      return post('/api/wallet/launch', o.body).then(function(j){
+        if (j.status === 'live' && j.token){
+          rememberToken(j.token);
+          if (j.hash) txLine('Launch confirmed.', j.hash);
+          bot('$' + j.ticker + ' is live on Elysium. CA: ' + j.token);
+          var p = bot('Pair ' + j.pair + ' · fee ' + j.feePct + '%. '), a2 = el('a', '', 'Open on Montra');
+          a2.href = 'https://montramarkets.xyz/token/' + j.token; a2.target = '_blank'; a2.rel = 'noopener';
+          p.appendChild(a2);
+          return;
+        }
+        if (j.status === 'pending' && j.hash){ rememberToken(j.token); return txLine('Launch sent, not confirmed yet. Type balance or history in a minute. The token will be at ' + j.token + '.', j.hash); }
+        if (j.hash) txLine('Launch transaction:', j.hash);
+        bad(j.error || 'The launch did not go through.');
+      });
+    }
     function previewSwap(side, q, amount){
       var dollars = /^\$/.test(amount) ? Number(amount.slice(1)) : null, pct = /%$/.test(amount) ? Number(amount.slice(0, -1)) : null, hint = '';
       var lookup = side === 'sell' ? heldToken(q).then(function(h){
@@ -771,7 +836,9 @@
       if (/^(yes|y|confirm)$/.test(cmd)){
         if (!order) return bot('Nothing to confirm.');
         if (order.kind === 'swap') work = placeSwap(order);
+        else if (order.kind === 'launch') work = placeLaunch(order);
         else work = post('/api/wallet/send', order.body).then(function(j){
+          if (j._status === 409 && j.needConfirm){ var p2 = say('bot err', j.error + ' Confirm?'); order.body.big = true; pendingOrder = order; return askConfirm(p2); }
           if (j.error || !j.hash) return bad(j.error || 'The transfer did not go through.');
           txLine('Sent ' + fmtAmt(j.amount) + ' ' + order.symbol + ' to ' + short(j.to) + '.', j.hash);
           return settle(j.hash, 'Confirmed.', 'The transfer failed on the network. Nothing moved, apart from the network fee.');
@@ -780,6 +847,39 @@
       else if (/^(no|n|cancel)$/.test(cmd)) return bot(order ? 'Cancelled. Nothing was sent.' : 'Nothing to cancel.');
       else if (cmd === 'help' || cmd === '?') return HELP.forEach(function(l){ bot(l); });
       else if (cmd === 'clear'){ tBody.textContent = ''; return; }
+      else if (cmd === 'history' || cmd === 'activity') work = fetch('/api/wallet/history', {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+        if (!Array.isArray(j.items)) throw new Error(j.error || 'Activity could not be loaded right now.');
+        var items = j.items.filter(okActivity);
+        if (!items.length) return bot('Nothing yet.');
+        items.slice(0, 8).forEach(function(e){ txLine(e.kind + ' · ' + (moveText(e) || '—') + ' · ' + ago(e.time) + '.', e.hash); });
+      });
+      else if (cmd === 'launch'){
+        if (!/name\s*:/i.test(text) || !/(ticker|symbol)\s*:/i.test(text)) return bot('Use: launch name: My Token ticker: TKN (optional: pair: HYPE fee: 1 snipe: 10 desc: a few words). You will be asked for the logo image next.');
+        var launchText = text, launchId = '';
+        try { var rb = new Uint8Array(16); crypto.getRandomValues(rb); launchId = Array.prototype.map.call(rb, function(b){ return b.toString(16).padStart(2, '0'); }).join(''); } catch (e) { return bad('This browser cannot start a launch.'); }
+        work = post('/api/wallet/launch', {text: launchText, nonce: launchId}).then(function(j){
+          if (j.error || !j.preview) throw new Error(j.error || 'The launch could not be prepared.');
+          bot('Launch ' + j.name + ' ($' + j.ticker + ') · pair ' + j.pair + ' · fee ' + j.feePct + '%' + (j.snipe ? ' · anti-snipe ' + j.snipe + 's' : '') + ' · 1 billion supply · creator fees to your wallet.');
+          var p = bot('Now choose the logo image (PNG or JPG). '), pick = el('button', 'term-pick', 'choose image');
+          pick.type = 'button';
+          pick.onclick = function(){
+            if (tBusy) return;
+            var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp';
+            inp.onchange = function(){
+              var f = inp.files && inp.files[0]; if (!f) return;
+              busy(true);
+              shrinkImage(f).then(function(img){
+                pick.remove();
+                var p3 = bot('Image ready (' + Math.max(1, Math.round(img.data.length * 0.75 / 1024)) + ' KB). This creates a real token from your wallet and cannot be undone. Confirm?');
+                pendingOrder = {kind: 'launch', body: {text: launchText, nonce: launchId, image: img, confirm: true}, name: j.name, ticker: j.ticker};
+                askConfirm(p3);
+              }, function(){ bad('That image could not be read. Choose a PNG or JPG.', true); }).then(function(){ busy(false); });
+            };
+            inp.click();
+          };
+          p.appendChild(pick);
+        });
+      }
       else if (cmd === 'address') work = myWallet().then(function(j){ bot(j.address); });
       else if (cmd === 'deposit') work = myWallet().then(function(j){
         var p = bot(j.address + ' '), c = el('button', 'term-pick', 'copy');

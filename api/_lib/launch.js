@@ -54,13 +54,18 @@ async function findRow(cmd){
   return { configId: Number(row.id), launchFee: fee, pairSymbol: String(quote.symbol).replace(/^xyz:/i, '') };
 }
 
-// Copies the post's photo to Montra's metadata service and writes the token's metadata document.
-async function uploadMetadata(cmd, photoUrl, sourceUrl){
-  const img = await fetch(photoUrl);
-  if (!img.ok) throw new Error('photo ' + img.status);
-  const type = String(img.headers.get('content-type') || '').split(';')[0].trim();
+// Puts the token's image on Montra's metadata service and writes the token's metadata document.
+// `image` is either { url } (a photo to copy, such as the one on a post) or { bytes, type } (an uploaded file).
+async function uploadMetadata(cmd, image, sourceUrl){
+  let bytes = image.bytes, type = image.type;
+  if (image.url){
+    const img = await fetch(image.url);
+    if (!img.ok) throw new Error('photo ' + img.status);
+    type = String(img.headers.get('content-type') || '').split(';')[0].trim();
+    bytes = Buffer.from(await img.arrayBuffer());
+  }
   if (['image/png', 'image/jpeg', 'image/webp', 'image/gif'].indexOf(type) < 0) return { error: 'The image must be a PNG, JPG, WebP or GIF.' };
-  const bytes = Buffer.from(await img.arrayBuffer());
+  if (!bytes || !bytes.length) return { error: 'The image is empty.' };
   if (bytes.length > 2 * 1024 * 1024) return { error: 'The image is over 2 MB. Use a smaller one.' };
   const up = await fetch(MONTRA_API + '/api/metadata/image', { method: 'POST', headers: { 'content-type': type }, body: bytes });
   const upJ = await up.json().catch(function(){ return {}; });
@@ -103,4 +108,47 @@ function launchData(cmd, uris, sourceUrl, configId, salt, builderCode){
   return data;
 }
 
-module.exports = { parseCommand, findRow, uploadMetadata, saltFor, factoryAddress, predictToken, launchData };
+// Where a launch would land, whether it already has, and whether the wallet is free to send now.
+async function prepare(wallet, row, salt){
+  const factory = await factoryAddress();
+  const token = await predictToken(factory, wallet.address, salt, row.configId);
+  if (!w.okAddress(token) || token === w.ZERO) throw new Error('predict');
+  const got = await Promise.all([w.rpc('eth_getCode', [token, 'latest']), w.rpc('eth_getTransactionCount', [wallet.address, 'latest']), w.rpc('eth_getTransactionCount', [wallet.address, 'pending'])]);
+  return { factory: factory, token: token, exists: got[0] !== '0x', busy: BigInt(got[2]) > BigInt(got[1]), nonce: BigInt(got[2]) };
+}
+const hexOf = function(n){ return '0x' + BigInt(n).toString(16); };
+const pause = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+// Uploads the image, sends the launch from the wallet and waits for the network.
+// Returns one of: { error } (a problem with the image), { needGas } (wei the wallet should hold), { rejected } (the network's reason),
+// { tooMuchGas }, { sendFailed }, or { hash, status } where status is 'live', 'failed' or 'pending'.
+async function sendLaunch(wallet, cmd, row, prep, salt, image, sourceUrl, builderCode){
+  const uris = await uploadMetadata(cmd, image, sourceUrl);
+  if (uris.error) return { error: uris.error };
+  const data = launchData(cmd, uris, sourceUrl, row.configId, salt, builderCode || '');
+  const call = { from: wallet.address, to: prep.factory, data: data, value: hexOf(row.launchFee) };
+  const got = await Promise.all([w.rpc('eth_getBalance', [wallet.address, 'latest']), w.rpc('eth_gasPrice', [])]);
+  const balance = BigInt(got[0]), gasPrice = BigInt(got[1]) * 12n / 10n + 1n;
+  let gas;
+  try { gas = BigInt(await w.rpc('eth_estimateGas', [call])) * 13n / 10n; }
+  catch (e) {
+    const why = e.rpc && typeof e.rpc.message === 'string' ? e.rpc.message : '';
+    if (/insufficient funds|exceeds allowance|balance/i.test(why) || balance < 1500000n * gasPrice) return { needGas: 2000000n * gasPrice + row.launchFee };
+    return { rejected: why.slice(0, 160) };
+  }
+  if (gas > 6000000n) return { tooMuchGas: true };
+  if (balance < row.launchFee + gas * gasPrice) return { needGas: row.launchFee + gas * gasPrice };
+  let hash;
+  try {
+    hash = await w.signAndSend(wallet.id, { to: prep.factory, value: hexOf(row.launchFee), data: data, chain_id: w.CHAIN_ID, nonce: Number(prep.nonce), gas_limit: hexOf(gas), gas_price: hexOf(gasPrice), type: 0 });
+  } catch (e) { return { sendFailed: true, why: (e.stage || '') + ' ' + (e.why || '') }; }
+  for (let i = 0; i < 20; i++){
+    await pause(1500);
+    let rc = null;
+    try { rc = await w.rpcAny('eth_getTransactionReceipt', [hash]); } catch (e) {}
+    if (rc && rc.status === '0x1') return { hash: hash, status: 'live' };
+    if (rc && rc.status === '0x0') return { hash: hash, status: 'failed' };
+  }
+  return { hash: hash, status: 'pending' };
+}
+
+module.exports = { parseCommand, findRow, uploadMetadata, saltFor, factoryAddress, predictToken, launchData, prepare, sendLaunch };

@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 
@@ -70,6 +70,10 @@
       <h3>Tokens</h3>
       <div id="walletTokens"><p class="fine">Loading tokens…</p></div>
     </div>
+    <div class="w-tokens">
+      <h3>Activity</h3>
+      <div id="walletActivity"><p class="fine">Loading activity…</p></div>
+    </div>
     <form class="send" id="sendForm" novalidate>
       <h3>Send</h3>
       <label for="sendAsset">Asset</label>
@@ -84,7 +88,7 @@
         <button class="btn btn-ghost" type="button" id="sendBack" hidden>Cancel</button>
       </div>
     </form>
-    <p class="need">Transfers on Elysium cannot be undone. Check the address before you confirm, and try a small amount first. Every send needs a little HYPE in this wallet for the network fee.</p>
+    <p class="need">Transfers on Elysium cannot be undone. Check the address before you confirm, and try a small amount first. Every send needs a little HYPE in this wallet for the network fee. Sends worth $100 or more ask for a second confirmation, and a wallet can send up to $1,000 a day.</p>
   </section>
   <section class="panel wallet-load" id="walletLoad"><p>Loading your wallet…</p></section>
   <p class="fine" id="walletMsg" hidden></p>
@@ -101,7 +105,7 @@
         <li><b>Your address</b><span>The Elysium wallet Montrabot created for your X account, with a copy button.</span></li>
         <li><b>Balances</b><span>Your HYPE and the tokens this wallet holds on Elysium.</span></li>
         <li><b>Deposit and send</b><span>Send HYPE or tokens in, and send them out to any Elysium address.</span></li>
-        <li><b>Trade</b><span>Buy and sell from the <a href="/terminal">Terminal</a>. A list of past activity is not here yet.</span></li>
+        <li><b>Trade</b><span>Buy and sell from the <a href="/terminal">Terminal</a>. </span></li>
       </ul>
     </section>
   </div>
@@ -124,6 +128,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

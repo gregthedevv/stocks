@@ -157,6 +157,27 @@ async function tokenHoldings(address, extra){
   return answered ? out : null;
 }
 
+// Montra's dollar price for HYPE (pass nothing) or for a token. Returns null when Montra has no price.
+const priceCache = {};
+async function usdPrice(asset){
+  const a = asset ? String(asset).toLowerCase() : ZERO_ADDRESS, hit = priceCache[a];
+  if (hit && Date.now() - hit.at < 60000) return hit.usd;
+  let usd = null;
+  try {
+    if (a !== ZERO_ADDRESS){
+      const r = await fetch(MONTRA_API + '/api/tokens/' + a);
+      if (r.ok){ const j = await r.json(), t = j.token || j; if (typeof t.priceUsd === 'number' && isFinite(t.priceUsd)) usd = t.priceUsd; }
+    }
+    if (usd == null){
+      // A pair asset: read its price from any token that trades against it.
+      const r = await fetch(MONTRA_API + '/api/tokens?limit=1&quote=' + a);
+      if (r.ok){ const j = await r.json(), q = ((j.tokens || [])[0] || {}).quote || {}; if (typeof q.usd === 'number' && isFinite(q.usd)) usd = q.usd; }
+    }
+  } catch (e) {}
+  priceCache[a] = { usd: usd, at: Date.now() };
+  return usd;
+}
+
 // Has the wallet provider sign a transaction, then broadcasts it to Elysium. Returns the transaction hash.
 // Throws an Error whose `stage` is 'sign' (nothing was sent) or 'send' (the network refused it).
 async function signAndSend(walletId, tx){
@@ -211,4 +232,4 @@ function swapData(pool, zeroForOne, amountIn, minOut, recipient, deadline){ retu
 async function allowance(token, owner, spender){ return wInt(await call(token, SEL.allowance + pad(owner.slice(2)) + pad(spender.slice(2))), 0); }
 function approveData(spender, amount){ return SEL.approve + pad(spender.slice(2)) + h32(amount); }
 
-module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings, signAndSend, poolFor, poolQuote, swapData, allowance, approveData, ZERO, REGISTRY, rpcAny };
+module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings, signAndSend, poolFor, poolQuote, swapData, allowance, approveData, ZERO, REGISTRY, rpcAny, usdPrice };
