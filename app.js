@@ -171,7 +171,12 @@
         pic.appendChild(el('span', 'lc-mcap', 'MCap ' + fmtVol(r.mc)));
         c.appendChild(pic);
         var h3 = el('h3'), nameLink = el('a', '', r.n || r.s);
-        if (r.a){ nameLink.href = 'https://montramarkets.xyz/token/' + r.a.toLowerCase(); nameLink.target = '_blank'; nameLink.rel = 'noopener'; }
+        // The whole card opens this token on the Markets page.
+        if (r.a){
+          nameLink.href = '/markets?token=' + r.a.toLowerCase();
+          c.classList.add('go');
+          c.addEventListener('click', function(e){ if (!e.target.closest('button, a')) location.href = nameLink.href; });
+        }
         h3.appendChild(nameLink); c.appendChild(h3);
         c.appendChild(el('p', 'lc-sym', '$' + r.s));
         var row = el('div', 'lc-row'); row.appendChild(el('span', '', '24h Volume')); row.appendChild(el('b', '', fmtVol(r.vol)));
@@ -263,8 +268,18 @@
       var VIEWS = {trending: 'sort=trending', 'new': 'sort=new', graduating: 'stage=graduating&sort=progress', graduated: 'stage=graduated&sort=trending'};
       var mSrc = $('mktSrc'), mPage = $('mktPage'), prev = $('tokPrev'), next = $('tokNext'), tabsEl = $('mktTabs'), pairsEl = $('mktPairs');
       var view = 'trending', pair = '', rows = [], page = 1, pages = 1, isLive = false, timer = null, seq = 0;
+      // /markets?token=0x… shows that one token (the Launches cards on the home page link here).
+      var only = (new URLSearchParams(location.search).get('token') || '').toLowerCase();
+      if (!/^0x[0-9a-f]{40}$/.test(only)) only = '';
+      function showAll(){ if (!only) return; only = ''; try { history.replaceState(null, '', '/markets'); } catch (e) {} }
       function render(){
         mBody.textContent = '';
+        if (only){
+          var bar = el('div', 'mkt-only'), back = el('button', 'chip', 'Show all markets');
+          bar.appendChild(el('span', '', rows.length ? 'Showing ' + rows[0].s + (rows[0].n ? ' (' + rows[0].n + ')' : '') : 'Showing one token'));
+          back.type = 'button'; back.addEventListener('click', function(){ showAll(); refresh(); });
+          bar.appendChild(back); mBody.appendChild(bar);
+        }
         rows.forEach(function(r, i){
           var row = el('div', 'mrow'), topRow = el('div', 'tok-top'), badge = el('div', 'tok-badge'), name = el('div', 'tok-name');
           setBadge(badge, r);
@@ -278,7 +293,7 @@
           row.appendChild(el('span', 'vol', fmtVol(r.mc)));
           mBody.appendChild(row);
         });
-        if (!rows.length) mBody.appendChild(el('div', 'mkt-empty', 'No tokens here right now.'));
+        if (!rows.length) mBody.appendChild(el('div', 'mkt-empty', only ? 'Montra has not listed this token yet. Try again in a minute.' : 'No tokens here right now.'));
         mSrc.textContent = isLive ? '' : 'Sample prices';
         mPage.textContent = 'Page ' + page + ' of ' + pages;
         prev.disabled = page <= 1; next.disabled = page >= pages;
@@ -286,9 +301,10 @@
       function load(){
         clearTimeout(timer);
         var mine = ++seq;
-        getJSON('/api/tokens?' + VIEWS[view] + (pair ? '&quote=' + pair : '') + '&limit=' + PER + '&page=' + page).then(function(j){
+        (only ? getJSON('/api/tokens/' + only).then(function(t){ return {tokens: [t.token || t], pages: 1}; }, function(){ return {tokens: [], pages: 1}; })
+              : getJSON('/api/tokens?' + VIEWS[view] + (pair ? '&quote=' + pair : '') + '&limit=' + PER + '&page=' + page)).then(function(j){
           if (mine !== seq) return;
-          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || pages);
+          rows = list(j).map(norm); isLive = true; pages = only ? 1 : Math.max(1, +j.pages || +j.totalPages || pages);
           render();
           timer = setTimeout(load, 10000);
         }).catch(function(){
@@ -301,8 +317,8 @@
       prev.addEventListener('click', function(){ if (page > 1){ page--; load(); } });
       next.addEventListener('click', function(){ if (page < pages){ page++; load(); } });
       tabsEl.addEventListener('click', function(e){
-        var b = e.target.closest('button'); if (!b || b.dataset.view === view) return;
-        view = b.dataset.view; press(tabsEl, b); refresh();
+        var b = e.target.closest('button'); if (!b || (b.dataset.view === view && !only)) return;
+        showAll(); view = b.dataset.view; press(tabsEl, b); refresh();
       });
       function drawPairs(){
         pairsEl.textContent = '';
@@ -317,8 +333,8 @@
       }
       redrawPairs = drawPairs;
       pairsEl.addEventListener('click', function(e){
-        var b = e.target.closest('button'); if (!b || b.dataset.quote === pair) return;
-        pair = b.dataset.quote; press(pairsEl, b); refresh();
+        var b = e.target.closest('button'); if (!b || (b.dataset.quote === pair && !only)) return;
+        showAll(); pair = b.dataset.quote; press(pairsEl, b); refresh();
       });
       drawPairs();
       // MONTRA's own image, and any pair Montra lists that is not built in.

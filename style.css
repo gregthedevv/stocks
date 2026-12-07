@@ -539,3 +539,6 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 
 .lc h3 a{color:inherit;text-decoration:none}
 .lc h3 a:hover{color:var(--accent)}
+
+.lc.go{cursor:pointer}
+.mkt-only{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
