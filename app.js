@@ -447,6 +447,45 @@
       .catch(function(){ if (wCard.hidden) walletState('msg', 'Your wallet could not be loaded. Check your connection and reload.'); });
   }
 
+  // Wallet page: send HYPE to another address. Two steps: review, then confirm.
+  var sForm = $('sendForm');
+  if (sForm){
+    var sTo = $('sendTo'), sAmt = $('sendAmt'), sNote = $('sendNote'), sGo = $('sendGo'), sBack = $('sendBack'), sStep = 'edit';
+    var note = function(kind, text){ sNote.hidden = !text; sNote.className = 'send-note' + (kind ? ' ' + kind : ''); sNote.textContent = text || ''; };
+    var step = function(s){
+      sStep = s;
+      sTo.disabled = sAmt.disabled = $('sendMax').disabled = s !== 'edit';
+      sGo.disabled = s === 'busy';
+      sGo.textContent = s === 'edit' ? 'Review' : s === 'busy' ? 'Sending…' : 'Confirm and send';
+      sBack.hidden = s !== 'confirm';
+    };
+    $('sendMax').onclick = function(){ sAmt.value = 'max'; note('', ''); };
+    sBack.onclick = function(){ step('edit'); note('', ''); };
+    sForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (sStep === 'busy') return;
+      var to = sTo.value.trim(), amt = sAmt.value.trim().replace(',', '.');
+      if (sStep === 'edit'){
+        if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return note('err', 'Enter a valid address: 0x followed by 40 characters.');
+        if (amt !== 'max' && !(/^\d+(\.\d{1,18})?$/.test(amt) && Number(amt) > 0)) return note('err', 'Enter an amount of HYPE greater than zero.');
+        step('confirm');
+        return note('', 'Send ' + (amt === 'max' ? 'your whole HYPE balance, less the network fee,' : amt + ' HYPE') + ' to ' + to + '? This cannot be undone.');
+      }
+      step('busy'); note('', 'Sending…');
+      fetch('/api/wallet/send', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: to, amount: amt})})
+        .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, status: r.status, j: j}; }); })
+        .then(function(x){
+          step('edit');
+          if (x.status === 401){ clearCache(); paintSignedOut(); return; }
+          if (!x.ok || !x.j.hash) return note('err', x.j.error || 'The transfer did not go through.');
+          sTo.value = ''; sAmt.value = '';
+          note('ok', 'Sent ' + x.j.amount + ' HYPE. Transaction ' + x.j.hash + '. Your balance updates once the network confirms it.');
+          setTimeout(loadWallet, 4000);
+        })
+        .catch(function(){ step('edit'); note('err', 'No answer from the server. Check your balance before trying again, because the transfer may have gone through.'); });
+    });
+  }
+
   var online = location.protocol === 'https:' || location.hostname === 'localhost';
   var cached = getCache();
   if (cached){
