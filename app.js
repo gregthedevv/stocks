@@ -664,26 +664,52 @@
     var amountOk = function(v){ return /^(max|all)$/i.test(v) || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0); };
     var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
 
-    var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price MONTRABOT · price, market cap and volume',
-      'buy MONTRABOT 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell MONTRABOT 1000 · sell part of a token you hold', 'sell all MONTRABOT · sell your whole balance of a token',
+    var HELP = ['balance · what your wallet holds', 'portfolio · your holdings in dollars, largest first', 'deposit · your address and how to fund the wallet', 'price MONTRABOT · price, market cap and volume',
+      'buy MONTRABOT 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell MONTRABOT 1000 · sell part of a token you hold', 'buy MONTRABOT $5 · spend about $5 worth of the pair asset', 'sell 50% MONTRABOT · sell a share of a token you hold', 'sell all MONTRABOT · sell your whole balance of a token',
       'swap 1 HYPE to MONTRABOT · same as buy; swap 1000 MONTRABOT to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 MONTRABOT to 0x…',
       'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
+    // Trim a number to at most 6 decimals, as plain text.
+    var plain = function(n){ return n.toFixed(6).replace(/\.?0+$/, ''); };
+    // A share of a decimal balance, worked out on whole digits so nothing is lost to rounding.
+    var share = function(balance, pct){
+      var p = String(balance).split('.'), frac = p[1] || '', d = frac.length;
+      var part = (BigInt(p[0] + frac) * BigInt(Math.round(pct * 100)) / 10000n).toString().padStart(d + 1, '0');
+      return (part.slice(0, part.length - d) + (d ? '.' + part.slice(-d) : '')).replace(/\.?0+$/, '') || '0';
+    };
+    // The amount may be a plain number, "max", a dollar value ("$5") or, for sells, a share ("50%").
     function previewSwap(side, q, amount){
-      var lookup = side === 'sell' ? myWallet().then(function(w){ return findHeld(q, w.tokens); }).then(function(h){ return {address: h.address, symbol: h.symbol, name: h.name}; })
-                                   : findMarket(q).then(function(t){ var n = norm(t); return {address: t.address.toLowerCase(), symbol: n.s, name: n.n, mc: n.mc, want: null}; });
+      var dollars = /^\$/.test(amount) ? Number(amount.slice(1)) : null, pct = /%$/.test(amount) ? Number(amount.slice(0, -1)) : null, hint = '';
+      var lookup = side === 'sell' ? myWallet().then(function(w){ return findHeld(q, w.tokens); }).then(function(h){
+        if (pct != null){ amount = pct >= 100 ? 'max' : share(h.balance, pct); hint = pct + '% of your ' + h.symbol; }
+        if (dollars != null){
+          if (typeof h.usd !== 'number' || !(h.usd > 0)) throw new Error('There is no dollar price for ' + h.symbol + ' right now. Give the amount in tokens, or a share such as 50%.');
+          if (dollars >= h.usd) throw new Error('You hold about ' + fmtVol(h.usd) + ' of ' + h.symbol + '. To sell everything, use: sell all ' + h.symbol);
+          amount = share(h.balance, dollars / h.usd * 100); hint = 'about $' + dollars;
+        }
+        return {address: h.address, symbol: h.symbol, name: h.name};
+      }) : findMarket(q).then(function(t){
+        var n = norm(t), qUsd = num((t.quote || {}).usd);
+        if (dollars != null){
+          if (!(qUsd > 0)) throw new Error('There is no dollar price for this token\'s pair asset right now. Give the amount in ' + ((t.quote || {}).symbol || 'the pair asset') + ' instead.');
+          amount = plain(dollars / qUsd); hint = 'about $' + dollars;
+        }
+        return {address: t.address.toLowerCase(), symbol: n.s, name: n.n, mc: n.mc};
+      });
       return lookup.then(function(t){
+        if (!(amount === 'max' || Number(amount) > 0)) throw new Error('That amount is too small to trade.');
         return post('/api/wallet/swap', {token: t.address, side: side, amount: amount}).then(function(j){
           if (!j.preview || j.error) throw new Error(j.error || 'No quote.');
-          return {t: t, j: j, max: amount === 'max'};
+          return {t: t, j: j, max: amount === 'max', hint: hint};
         });
       });
     }
     function showSwap(o){
       var j = o.j, t = o.t, buy = j.side === 'buy';
       bot((buy ? 'Buy ' : 'Sell ') + t.symbol + (t.name && t.name !== t.symbol ? ' (' + t.name + ')' : '') + ' · ' + t.address + (t.mc != null ? ' · market cap ' + fmtVol(t.mc) : ''));
-      var p = bot((buy ? 'Spend ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + t.symbol
-                       : 'Sell ' + fmtAmt(j.amountIn) + ' ' + t.symbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol)
+      var hint = o.hint ? ' (' + o.hint + ')' : '';
+      var p = bot((buy ? 'Spend ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol + hint + ', receive about ' + fmtAmt(j.amountOut) + ' ' + t.symbol
+                       : 'Sell ' + fmtAmt(j.amountIn) + ' ' + t.symbol + hint + ', receive about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol)
         + '. The order is cancelled if it would return over ' + j.slippagePct + '% less. Confirm?');
       // Selling everything is sent as 'max', so no dust is left behind by rounding.
       pendingOrder = {kind: 'swap', body: {token: t.address, side: j.side, amount: o.max ? 'max' : j.amountIn, confirm: true, expect: j.expect}, t: t, max: !!o.max, tries: 0};
@@ -735,6 +761,35 @@
       else if (cmd === 'help' || cmd === '?') return HELP.forEach(function(l){ bot(l); });
       else if (cmd === 'clear'){ tBody.textContent = ''; return; }
       else if (cmd === 'address') work = myWallet().then(function(j){ bot(j.address); });
+      else if (cmd === 'deposit') work = myWallet().then(function(j){
+        var p = bot(j.address + ' '), c = el('button', 'term-pick', 'copy');
+        c.type = 'button';
+        c.onclick = function(){ try { navigator.clipboard.writeText(j.address).then(function(){ c.textContent = 'copied'; }, function(){}); } catch (e) {} };
+        p.appendChild(c);
+        bot('Send HYPE or Elysium tokens to this address on the Elysium network (chain 99901). Funds sent on any other network will not arrive here and may be lost. Keep a little HYPE for network fees.');
+      });
+      else if (/^(portfolio|port|pf)$/.test(cmd)) work = myWallet().then(function(j){
+        var tokens = (j.tokens || []).filter(okToken);
+        // Dollar prices: HYPE from Montra's pair data, and Montra's own price for any token without one.
+        var hypeUsd = getJSON('/api/tokens?limit=30&sort=volume').then(function(r){
+          var hit = list(r).filter(function(t){ return t.quote && /^0x0{40}$/.test(t.quote.address || '') && num(t.quote.usd) > 0; })[0];
+          return hit ? num(hit.quote.usd) : null;
+        }, function(){ return null; });
+        var priced = tokens.map(function(t){
+          if (typeof t.usd === 'number') return Promise.resolve(t.usd);
+          return getJSON('/api/tokens/' + t.address).then(function(r){ var px = norm(r.token || r).px; return px != null ? px * Number(t.balance) : null; }, function(){ return null; });
+        });
+        return Promise.all([hypeUsd].concat(priced)).then(function(v){
+          var rows = [{sym: 'HYPE', bal: j.hype, usd: v[0] != null && j.hype != null ? v[0] * Number(j.hype) : null}];
+          tokens.forEach(function(t, i){ rows.push({sym: t.symbol, bal: t.balance, usd: v[i + 1]}); });
+          rows.sort(function(x, y){ return (y.usd == null ? -1 : y.usd) - (x.usd == null ? -1 : x.usd); });
+          var total = 0, missing = 0;
+          rows.forEach(function(r){ if (r.usd == null) missing++; else total += r.usd; });
+          bot('Total: about ' + fmtVol(total) + (missing ? ' (' + missing + ' without a price, not counted)' : ''));
+          rows.forEach(function(r){ bot((r.bal != null ? fmtAmt(r.bal) : '?') + ' ' + r.sym + ' · ' + (r.usd == null ? 'no price' : r.usd < 0.01 ? '< $0.01' : fmtVol(r.usd) + (total > 0 ? ' · ' + Math.round(r.usd / total * 100) + '%' : ''))); });
+          if (j.tokens === null) bot('Tokens could not be loaded right now, so only HYPE is shown.');
+        });
+      });
       else if (/^(balance|bal|balances|wallet)$/.test(cmd)) work = myWallet().then(function(j){
         bot((j.hype != null ? fmtAmt(j.hype) : '?') + ' HYPE');
         if (j.tokens === null) return bot('Tokens could not be loaded right now.');
@@ -757,13 +812,17 @@
         });
       }
       else if (cmd === 'buy' || cmd === 'sell'){
-        // "sell all MONTRABOT" and "sell all token MONTRABOT" mean the same as "sell MONTRABOT all".
-        if (cmd === 'sell' && /^(all|max)$/i.test(w[1] || '')){
-          if (/^tokens?$/i.test(w[2] || '') && w[3]) w.splice(2, 1);
-          if (w[2] && w.length === 3) w = [w[0], w[2], 'max'];
-        }
-        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy MONTRABOT 0.5 (the amount of the pair asset to spend)' : 'Use: sell MONTRABOT 1000, or: sell all MONTRABOT');
-        work = previewSwap(cmd, w[1], amt(w[2])).then(showSwap);
+        // The amount and the token may come in either order: "sell all MONTRABOT", "sell 50% MONTRABOT", "buy $5 MONTRABOT".
+        var isAmt = function(v){ return /^(all|max)$/i.test(v || '') || /^\$?\d+(\.\d+)?%?$/.test(v || ''); };
+        if (cmd === 'sell' && /^(all|max)$/i.test(w[1] || '') && /^tokens?$/i.test(w[2] || '') && w[3]) w.splice(2, 1);
+        if (w.length === 3 && isAmt(w[1]) && !isAmt(w[2])) w = [w[0], w[2], w[1]];
+        var raw = w[2] || '', val = Number(raw.replace(/[$%]/g, ''));
+        var okForm = /^(all|max)$/i.test(raw) ? cmd === 'sell'
+          : /^\$\d+(\.\d+)?$/.test(raw) ? val > 0
+          : /^\d+(\.\d+)?%$/.test(raw) ? cmd === 'sell' && val > 0 && val <= 100
+          : /^\d+(\.\d+)?$/.test(raw) && val > 0;
+        if (!w[1] || w.length !== 3 || !okForm) return bot(cmd === 'buy' ? 'Use: buy MONTRABOT 0.5 (the amount of the pair asset to spend), or: buy MONTRABOT $5' : 'Use: sell MONTRABOT 1000, sell 50% MONTRABOT, or: sell all MONTRABOT');
+        work = previewSwap(cmd, w[1], amt(raw)).then(showSwap);
       }
       else if (cmd === 'swap'){
         m = /^swap (\S+) (\S+) (?:to|for) (\S+)$/i.exec(text);
