@@ -120,7 +120,7 @@ async function repliedTo(ctx, sinceIso){
 async function reply(ctx, toId, text){
   const url = API + '/2/tweets';
   const r = await fetch(url, { method: 'POST', headers: { Authorization: ctx.header('POST', url), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 275), reply: { in_reply_to_tweet_id: toId } }) });
+    body: JSON.stringify({ text: text.slice(0, 400), reply: { in_reply_to_tweet_id: toId } }) });   // X counts a link as 23 characters, so the longest launch reply still fits its 280 limit
   const j = await r.json().catch(function(){ return {}; });
   if (!r.ok){ const e = fail('x', (j.detail || j.title || '').slice(0, 200)); e.status = r.status; throw e; }
   return (j.data || {}).id || null;
