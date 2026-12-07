@@ -560,6 +560,34 @@
     }).catch(function(){ box.textContent = ''; box.appendChild(el('p', 'fine', 'Activity could not be loaded right now.')); });
   }
 
+  // Wallet page: export the private key. The key is shown once, kept only on screen, and cleared after a minute.
+  var exStart = $('exportStart');
+  if (exStart){
+    var exBox = $('exportBox'), exOk = $('exportOk'), exGo = $('exportGo'), exNote = $('exportNote'), exRow = $('exportKeyRow'), exKey = $('exportKey'), exTimer = null;
+    var exSay = function(kind, text){ exNote.hidden = !text; exNote.className = 'send-note' + (kind ? ' ' + kind : ''); exNote.textContent = text || ''; };
+    var exClear = function(){ clearTimeout(exTimer); exKey.textContent = ''; exRow.hidden = true; };
+    var exClose = function(){ exClear(); exBox.hidden = true; exStart.hidden = false; exOk.checked = false; exGo.disabled = true; exSay('', ''); };
+    exStart.onclick = function(){ exBox.hidden = false; exStart.hidden = true; };
+    $('exportCancel').onclick = exClose;
+    exOk.onchange = function(){ exGo.disabled = !exOk.checked; };
+    exGo.onclick = function(){
+      if (!exOk.checked) return;
+      exGo.disabled = true; exClear(); exSay('', 'Asking the wallet service for your key…');
+      fetch('/api/wallet/export', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({understood: true})})
+        .then(function(r){ return r.json().then(function(j){ return {status: r.status, j: j}; }); })
+        .then(function(x){
+          exGo.disabled = false;
+          if (x.status === 401){ clearCache(); paintSignedOut(); return; }
+          if (!x.j.privateKey || !/^0x[0-9a-f]{64}$/.test(x.j.privateKey)) return exSay('err', x.j.error || 'The key could not be exported.');
+          exKey.textContent = x.j.privateKey; exRow.hidden = false;
+          exSay('', 'This is the private key for ' + x.j.address + '. It will be hidden again in 60 seconds.');
+          exTimer = setTimeout(function(){ exClear(); exSay('', 'The key was hidden. Export again if you still need it.'); }, 60000);
+        })
+        .catch(function(){ exGo.disabled = false; exSay('err', 'No answer from the server.'); });
+    };
+    $('exportCopy').onclick = function(){ var b = this; try { navigator.clipboard.writeText(exKey.textContent).then(function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy'; }, 1500); }, function(){}); } catch (e) {} };
+  }
+
   // Wallet page: send HYPE to another address. Two steps: review, then confirm.
   var sForm = $('sendForm');
   if (sForm){

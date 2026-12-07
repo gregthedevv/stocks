@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 
@@ -89,6 +89,21 @@
       </div>
     </form>
     <p class="need">Transfers on Elysium cannot be undone. Check the address before you confirm, and try a small amount first. Every send needs a little HYPE in this wallet for the network fee. Sends worth $100 or more ask for a second confirmation, and a wallet can send up to $1,000 a day.</p>
+    <div class="w-export">
+      <h3>Export private key</h3>
+      <p class="fine">Take this wallet with you: export its private key and import it into a wallet app you control, such as MetaMask or Rabby.</p>
+      <button class="btn btn-ghost" type="button" id="exportStart">Export private key</button>
+      <div id="exportBox" hidden>
+        <p class="need">Anyone who has this key controls the wallet and everything in it, for good. Montrabot's send limits do not apply to someone holding the key, and the key cannot be changed. Never share it or paste it into a website or chat. Montrabot will never ask you for it.</p>
+        <label class="w-check"><input type="checkbox" id="exportOk"> I understand, and nobody is asking me to do this.</label>
+        <div class="send-actions">
+          <button class="btn btn-solid" type="button" id="exportGo" disabled>Show my private key</button>
+          <button class="btn btn-ghost" type="button" id="exportCancel">Cancel</button>
+        </div>
+        <p class="send-note" id="exportNote" hidden></p>
+        <div class="lc-ca w-key" id="exportKeyRow" hidden><code id="exportKey"></code><button type="button" id="exportCopy">Copy</button></div>
+      </div>
+    </div>
   </section>
   <section class="panel wallet-load" id="walletLoad"><p>Loading your wallet…</p></section>
   <p class="fine" id="walletMsg" hidden></p>
@@ -128,6 +143,6 @@
     </div>
   </div>
 </footer>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

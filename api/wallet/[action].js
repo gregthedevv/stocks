@@ -1,11 +1,12 @@
 // One function for the wallet's actions, so the site stays within the host's limit on functions:
-// /api/wallet/send, /api/wallet/swap, /api/wallet/launch and /api/wallet/history.
+// /api/wallet/send, /api/wallet/swap, /api/wallet/launch, /api/wallet/history and /api/wallet/export.
 const s = require('../_lib/session');
 const routes = {
   send: require('../_lib/routes/send'),
   swap: require('../_lib/routes/swap'),
   launch: require('../_lib/routes/launch'),
-  history: require('../_lib/routes/history')
+  history: require('../_lib/routes/history'),
+  export: require('../_lib/routes/export')
 };
 
 module.exports = function handler(req, res){

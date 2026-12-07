@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 
@@ -284,10 +284,9 @@ Launched by @you via Montrabot</pre>
         <p>Each X account gets its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page shows your address, with a copy button, your HYPE balance and the tokens the wallet holds, and lets you send HYPE or any of those tokens to any Elysium address. A send has two steps, review then confirm, and cannot be undone. Every send needs a little HYPE in the wallet for the network fee. Token balances come from Montra and can lag a few moments behind the network. The page also lists the wallet's recent activity, read from the Elysium explorer. Buying and selling happen in the <a href="#terminal-doc">Terminal</a>.</p>
         <h3>Send limits</h3>
         <p>To limit the damage if someone else gets into your X account, a send worth $100 or more asks for a second confirmation, and one wallet can send out at most $1,000 in a day (the day resets at 00:00 UTC). Values use Montra's price. A token Montra has no price for is not counted. Trades in the Terminal are not sends, so they do not count.</p>
-        <p>Still to come:</p>
-        <ul>
-          <li><b>Exporting the wallet's key</b>, so you can move to a wallet you hold yourself.</li>
-        </ul>
+        <h3>Exporting your key</h3>
+        <p>You can take the wallet with you. <b>Export private key</b> on the Wallet page shows the wallet's private key, which you can import into a wallet app you control. You must have signed in within the last 10 minutes, and the key is hidden again after a minute.</p>
+        <p>Anyone who has the key controls the wallet for good, and the send limits above do not apply to them. Never share it. Montrabot will never ask you for it, in a reply, a message or anywhere else.</p>
         <p>A Montrabot wallet is created and held for you by the service, so treat it like an exchange balance. Keep only what you plan to trade in it, and withdraw the rest to a wallet whose keys you hold.</p>
       </section>
 
@@ -436,6 +435,6 @@ Launched by @you via Montrabot</pre>
     </div>
   </div>
 </footer>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

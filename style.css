@@ -588,3 +588,14 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 
 /* The typed pair name sits on its own fixed-height line, so the heading never changes height and nothing below it moves. */
 .type-line{display:block;height:1.25em;line-height:1.25;white-space:nowrap;overflow:hidden}
+
+/* Wallet: export key */
+.w-export{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.w-export h3{font-size:15px;font-weight:600;margin:0 0 8px}
+.w-export .need{margin:14px 0 12px}
+.w-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;margin-bottom:4px}
+.w-check input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:#50d2c1}
+.w-key{margin-top:14px}
+.w-key code{white-space:normal;overflow-wrap:anywhere;font-size:12px;user-select:all}
+.w-key button{flex:none;padding:6px 12px;border:1px solid var(--line-strong);border-radius:8px;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;width:auto;height:auto}
+#exportBox[hidden],#exportKeyRow[hidden]{display:none}
