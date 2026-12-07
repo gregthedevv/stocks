@@ -527,3 +527,4 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .term-warn{margin:14px 0 22px}
 .cmds .plain b[data-cmd]{cursor:pointer}
 .cmds .fine{margin-top:14px}
+.term-pick{background:none;border:1px solid var(--line-strong);border-radius:8px;padding:2px 10px;margin-left:4px;color:var(--accent);font:inherit;cursor:pointer;white-space:nowrap}

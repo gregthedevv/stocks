@@ -613,12 +613,15 @@
 
     // Find a token on Montra by ticker or address. Tickers are not unique, so more than one match is never guessed.
     var findMarket = function(q){
+      // Montra's own pair assets (MONTRA, KNTQ and the rest) always mean the official token, never a look-alike.
+      var official = PAIRS.filter(function(p){ return p[0].toLowerCase() === q.toLowerCase() && !/^0x0{40}$/.test(p[1]); })[0];
+      if (official) q = official[1];
       if (isAddr(q)) return getJSON('/api/tokens/' + q.toLowerCase()).then(function(j){ var t = j.token || j; if (!t || !isAddr(t.address || '')) throw new Error('none'); return t; }, function(){ throw new Error('No Montra token at that address.'); });
       return getJSON('/api/tokens?limit=30&sort=mcap&search=' + encodeURIComponent(q)).then(function(j){
         var hits = list(j).filter(function(t){ return String(t.symbol || '').toLowerCase() === q.toLowerCase() && isAddr(t.address || ''); });
         if (!hits.length) throw new Error('No Montra token with the ticker ' + q.toUpperCase() + '. Check the ticker, or use the token address.');
         if (hits.length > 1){
-          var e = new Error('many'); e.lines = ['More than one token uses the ticker ' + q.toUpperCase() + '. Use the address of the one you mean:'].concat(hits.slice(0, 5).map(function(t){ var n = norm(t); return n.n + ' · market cap ' + fmtVol(n.mc) + ' · ' + t.address; }));
+          var e = new Error('many'); e.q = q; e.head = 'More than one token uses the ticker ' + q.toUpperCase() + '. Pick the one you mean:'; e.choices = hits.slice(0, 5).map(function(t){ var n = norm(t); return {text: n.n + ' · market cap ' + fmtVol(n.mc) + ' · ' + t.address, address: t.address.toLowerCase()}; });
           throw e;
         }
         return hits[0];
@@ -629,10 +632,23 @@
       tokens = (tokens || []).filter(okToken);
       var hits = tokens.filter(function(t){ return isAddr(q) ? t.address === q.toLowerCase() : t.symbol.toLowerCase() === q.toLowerCase(); });
       if (!hits.length) throw new Error('Your wallet holds no ' + (isAddr(q) ? 'token at that address' : q.toUpperCase()) + '.');
-      if (hits.length > 1){ var e = new Error('many'); e.lines = ['Your wallet holds more than one ' + q.toUpperCase() + '. Use the address:'].concat(hits.map(function(t){ return t.name + ' · ' + fmtAmt(t.balance) + ' · ' + t.address; })); throw e; }
+      if (hits.length > 1){ var e = new Error('many'); e.q = q; e.head = 'Your wallet holds more than one ' + q.toUpperCase() + '. Pick the one you mean:'; e.choices = hits.map(function(t){ return {text: t.name + ' · ' + fmtAmt(t.balance) + ' · ' + t.address, address: t.address}; }); throw e; }
       return hits[0];
     };
-    var fail = function(e){ if (e && e.lines) e.lines.forEach(function(l, i){ i ? bot(l) : bad(l); }); else bad(e && e.message && e.message !== 'none' ? e.message : 'That did not work. Please try again.'); };
+    var lastCmd = '';
+    var fail = function(e){
+      if (e && e.choices){
+        var cmdText = lastCmd, at = cmdText.toLowerCase().lastIndexOf(e.q.toLowerCase());
+        bad(e.head);
+        return e.choices.forEach(function(c){
+          var p = bot(c.text + ' '), b = el('button', 'term-pick', 'Use this');
+          b.type = 'button';
+          b.onclick = function(){ if (tBusy || at < 0) return; tBody.querySelectorAll('.term-pick').forEach(function(n){ n.remove(); }); run(cmdText.slice(0, at) + c.address + cmdText.slice(at + e.q.length)); };
+          p.appendChild(b);
+        });
+      }
+      bad(e && e.message && e.message !== 'none' ? e.message : 'That did not work. Please try again.');
+    };
     var amountOk = function(v){ return /^(max|all)$/i.test(v) || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0); };
     var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
 
@@ -680,6 +696,7 @@
       text = String(text).trim().replace(/\s+/g, ' ');
       if (!text || tBusy) return;
       say('me', text);
+      lastCmd = text;
       var w = text.split(' '), cmd = w[0].toLowerCase(), work = null, m;
       var order = pendingOrder; pendingOrder = null;
       tBody.querySelectorAll('.term-yn').forEach(function(n){ n.remove(); });
@@ -729,7 +746,7 @@
         // Decide the side: if the wallet holds the first asset as a Montra token and the second is its pair, it is a sell.
         work = myWallet().then(function(j){
           var held = null;
-          try { held = /^hype$/i.test(fromSym) ? null : findHeld(fromSym, j.tokens); } catch (e) { if (e.lines) throw e; }
+          try { held = /^hype$/i.test(fromSym) ? null : findHeld(fromSym, j.tokens); } catch (e) { if (e.choices) throw e; }
           var buyIt = function(){
             if (amt(m[1]) === 'max') throw new Error('Give an amount to spend, for example: swap 1 ' + fromSym.toUpperCase() + ' to ' + toSym.toUpperCase());
             return previewSwap('buy', toSym, m[1]).then(function(o){
