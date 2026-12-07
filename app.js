@@ -653,7 +653,7 @@
     var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
 
     var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price ZEP · price, market cap and volume',
-      'buy ZEP 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell ZEP 1000 · or: sell ZEP max',
+      'buy ZEP 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell ZEP 1000 · sell part of a token you hold', 'sell all ZEP · sell your whole balance of a token',
       'swap 1 HYPE to ZEP · same as buy; swap 1000 ZEP to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 ZEP to 0x…',
       'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
@@ -663,7 +663,7 @@
       return lookup.then(function(t){
         return post('/api/wallet/swap', {token: t.address, side: side, amount: amount}).then(function(j){
           if (!j.preview || j.error) throw new Error(j.error || 'No quote.');
-          return {t: t, j: j};
+          return {t: t, j: j, max: amount === 'max'};
         });
       });
     }
@@ -673,12 +673,13 @@
       var p = bot((buy ? 'Spend ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + t.symbol
                        : 'Sell ' + fmtAmt(j.amountIn) + ' ' + t.symbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol)
         + '. The order is cancelled if it would return over ' + j.slippagePct + '% less. Confirm?');
-      pendingOrder = {kind: 'swap', body: {token: t.address, side: j.side, amount: j.amountIn, confirm: true, expect: j.expect}, t: t, tries: 0};
+      // Selling everything is sent as 'max', so no dust is left behind by rounding.
+      pendingOrder = {kind: 'swap', body: {token: t.address, side: j.side, amount: o.max ? 'max' : j.amountIn, confirm: true, expect: j.expect}, t: t, max: !!o.max, tries: 0};
       askConfirm(p);
     }
     function placeSwap(o){
       return post('/api/wallet/swap', o.body).then(function(j){
-        if (j._status === 409 && j.preview){ bad(j.error); showSwap({t: o.t, j: j}); return; }
+        if (j._status === 409 && j.preview){ bad(j.error); showSwap({t: o.t, j: j, max: o.max}); return; }
         if (j.error) return bad(j.error);
         if (j.waiting){
           if (j.approving) bot('Approving ' + (o.body.side === 'sell' ? o.t.symbol : 'the pair asset') + ' for Montra first…');
@@ -736,7 +737,12 @@
         });
       }
       else if (cmd === 'buy' || cmd === 'sell'){
-        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy ZEP 0.5 (the amount of the pair asset to spend)' : 'Use: sell ZEP 1000, or: sell ZEP max');
+        // "sell all ZEP" and "sell all token ZEP" mean the same as "sell ZEP all".
+        if (cmd === 'sell' && /^(all|max)$/i.test(w[1] || '')){
+          if (/^tokens?$/i.test(w[2] || '') && w[3]) w.splice(2, 1);
+          if (w[2] && w.length === 3) w = [w[0], w[2], 'max'];
+        }
+        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy ZEP 0.5 (the amount of the pair asset to spend)' : 'Use: sell ZEP 1000, or: sell all ZEP');
         work = previewSwap(cmd, w[1], amt(w[2])).then(showSwap);
       }
       else if (cmd === 'swap'){
