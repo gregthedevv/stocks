@@ -291,6 +291,7 @@
           row.appendChild(el('span', '', fmtPx(r.px)));
           row.appendChild(el('span', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)));
           row.appendChild(el('span', 'vol', fmtVol(r.mc)));
+          if (r.a){ row.classList.add('go'); row.tabIndex = 0; row.setAttribute('role', 'link'); (function(a2){ var go = function(){ location.href = '/token?a=' + a2.toLowerCase(); }; row.addEventListener('click', go); row.addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); }); })(r.a); }
           mBody.appendChild(row);
         });
         if (!rows.length) mBody.appendChild(el('div', 'mkt-empty', only ? 'Montra has not listed this token yet. Try again in a minute.' : 'No tokens here right now.'));
@@ -418,9 +419,9 @@
     signIn(t.dataset.signin);
   });
   // Show who is signed in on the menu button.
-  var SIGN_HTML = null, paintTerm = function(){};
+  var SIGN_HTML = null, paintTerm = function(){}, paintToken = function(){};
   function paintAuth(){
-    paintTerm();
+    paintTerm(); paintToken();
     document.querySelectorAll('.nav-sign [data-signin]').forEach(function(b){
       if (SIGN_HTML == null) SIGN_HTML = b.innerHTML;
       if (!auth.user){ b.innerHTML = SIGN_HTML; return; }
@@ -614,6 +615,236 @@
       history.replaceState(null, '', location.pathname + (sp.toString() ? '?' + sp : '') + location.hash);
     }
   } catch (e) {}
+
+  /* ---------- token page: one token's price, chart, details and a buy/sell box ---------- */
+  var tkPage = $('tkPage');
+  if (tkPage){
+    (function(){
+      var addr = (new URLSearchParams(location.search).get('a') || '').toLowerCase();
+      var msg = $('tkMsg'), EXPLORER = 'https://elysium.kinetiq.xyz', ELY_RPC = 'https://rpc.elysium.kinetiq.xyz';
+      if (!/^0x[0-9a-f]{40}$/.test(addr)){
+        msg.hidden = false; msg.textContent = 'No token chosen. Pick one on the Markets page.';
+        tkPage.querySelectorAll('.panel, .tk-head, .tk-ca, .tk-cols').forEach(function(n){ n.hidden = true; n.style.display = 'none'; });
+        return;
+      }
+      var raw = null, tok = null, quoteSym = 'HYPE', quoteUsd = null, quoteAddr = '', side = 'buy', mine = null, stepNow = 'edit', pending = null, iv = '15m';
+      $('tkAddr').textContent = addr;
+      $('tkCopy').onclick = function(){ var b = this; try { navigator.clipboard.writeText(addr).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {} };
+      $('tkMontra').href = 'https://montramarkets.xyz/token/' + addr;
+      $('tkExplorer').href = EXPLORER + '/token/' + addr;
+      var units = function(v, dec){ try { return Number(BigInt(v)) / Math.pow(10, dec == null ? 18 : dec); } catch (e) { return null; } };
+      var amtText = function(n){ return n == null ? '—' : n >= 1000 ? compact(n) : n >= 1 ? n.toFixed(2) : n.toPrecision(3).replace(/\.?0+$/, ''); };
+
+      /* details */
+      function drawStats(){
+        var box = $('tkStats'); box.textContent = '';
+        var row = function(label, value, extra){ var r = el('div', 'tk-row'); r.appendChild(el('span', '', label)); var b = el('b', '', value); if (extra) b.appendChild(extra); r.appendChild(b); box.appendChild(r); };
+        var g = raw.graduation || {}, fee = num(raw.totalFeePips);
+        row('Market cap', fmtVol(tok.mc));
+        row('24h volume', fmtVol(tok.vol));
+        if (num(raw.holders) != null) row('Holders', compact(num(raw.holders)));
+        row('Pair', quoteSym);
+        if (fee != null) row('Trading fee', (fee / 10000) + '%');
+        if (num(raw.launchedAt)) row('Launched', ago(raw.launchedAt / 1000));
+        if (g.stage === 'graduated') row('Graduation', 'Graduated');
+        else if (num(g.progressBps) != null){
+          var pct = Math.max(0, Math.min(100, g.progressBps / 100)), bar = el('div', 'tk-bar'), fill = el('i'); fill.style.width = pct + '%'; bar.appendChild(fill);
+          row('Graduation', pct.toFixed(1) + '% of the way', bar);
+        }
+        if (tok.creator) row('Creator', tok.creator.slice(0, 6) + '…' + tok.creator.slice(-4));
+      }
+      function loadToken(){
+        getJSON('/api/tokens/' + addr).then(function(j){
+          raw = j.token || j; tok = norm(raw);
+          var q = raw.quote || {};
+          quoteSym = String(q.symbol || 'HYPE').replace(/^xyz:/i, ''); quoteUsd = num(q.usd); quoteAddr = String(q.address || '').toLowerCase();
+          msg.hidden = true;
+          $('tkName').textContent = tok.n || tok.s; $('tkSym').textContent = '$' + tok.s;
+          document.title = tok.s + ' · Montrabot';
+          setBadge($('tkLogo'), tok, 5);
+          $('tkPrice').textContent = fmtPx(tok.px);
+          var chg = $('tkChg'); chg.textContent = tok.chg == null ? '' : fmtPct(tok.chg) + ' 24h'; chg.className = tok.chg == null ? '' : tok.chg >= 0 ? 'up' : 'down';
+          var st = $('tkStage'); st.hidden = !(tok.stage === 'graduated' || tok.stage === 'graduating'); st.textContent = tok.stage === 'graduated' ? 'Graduated' : 'About to graduate';
+          drawStats(); paintTrade();
+        }).catch(function(){ if (!raw){ msg.hidden = false; msg.textContent = 'Montra has not listed this token yet. It appears here about a minute after launch.'; } })
+          .then(function(){ setTimeout(loadToken, 15000); });
+      }
+
+      /* chart: one line, US dollars, with a crosshair and readout */
+      var NS = 'http://www.w3.org/2000/svg', LINE = '#2fb5a4';
+      var sv = function(tag, attrs){ var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; };
+      var when = function(ms, long){ var d = new Date(ms), p = function(n){ return String(n).padStart(2, '0'); }; var hm = p(d.getHours()) + ':' + p(d.getMinutes()), day = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; return long ? day + ', ' + hm : (iv === '5m' || iv === '15m' ? hm : day); };
+      function drawChart(pts){
+        var box = $('tkPlot'); box.textContent = '';
+        if (pts.length < 2){ box.appendChild(el('p', 'fine', 'Not enough trades yet to draw a chart.')); return; }
+        // Drawn at the box's own width, so one unit is one pixel and the labels stay readable on a phone.
+        // The band above the plot is kept clear for the readout.
+        var W = Math.max(280, Math.round(box.clientWidth) || 320), H = 250, L = 4, R = 90, T = 46, B = 24, lo = Infinity, hi = -Infinity;
+        pts.forEach(function(p){ lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
+        if (hi === lo){ hi = hi * 1.01 || 1; lo = lo * 0.99; }
+        var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+        var x = function(i){ return L + (W - L - R) * i / (pts.length - 1); }, y = function(v){ return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); };
+        var svg = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img'});
+        svg.setAttribute('aria-label', 'Price from ' + when(pts[0].t, true) + ' to ' + when(pts[pts.length - 1].t, true) + ': started at ' + fmtPx(pts[0].v) + ', now ' + fmtPx(pts[pts.length - 1].v) + '.');
+        for (var gI = 0; gI < 3; gI++){
+          var gv = lo + (hi - lo) * (gI + 0.5) / 3, gy = y(gv);
+          svg.appendChild(sv('line', {x1: L, x2: W - R, y1: gy, y2: gy, stroke: 'rgba(255,255,255,.07)', 'stroke-width': 1}));
+          var lab = sv('text', {x: W - R + 8, y: gy + 4}); lab.textContent = fmtPx(gv); svg.appendChild(lab);
+        }
+        var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1); }).join(' ');
+        svg.appendChild(sv('path', {d: d + ' L' + x(pts.length - 1).toFixed(1) + ' ' + (H - B) + ' L' + L + ' ' + (H - B) + ' Z', fill: LINE, 'fill-opacity': 0.1}));
+        svg.appendChild(sv('path', {d: d, fill: 'none', stroke: LINE, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+        var t0 = sv('text', {x: L, y: H - 6}); t0.textContent = when(pts[0].t); svg.appendChild(t0);
+        var t1 = sv('text', {x: W - R, y: H - 6, 'text-anchor': 'end'}); t1.textContent = when(pts[pts.length - 1].t); svg.appendChild(t1);
+        var hair = sv('line', {y1: T, y2: H - B, stroke: 'rgba(255,255,255,.35)', 'stroke-width': 1, visibility: 'hidden'});
+        var dot = sv('circle', {r: 4.5, fill: LINE, stroke: '#061412', 'stroke-width': 2, visibility: 'hidden'});
+        svg.appendChild(hair); svg.appendChild(dot);
+        var tip = el('div', 'tk-tip'), tv = el('b'), tt = el('span'); tip.appendChild(tv); tip.appendChild(tt); tip.hidden = true;
+        var point = function(e){
+          var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+          var i = Math.max(0, Math.min(pts.length - 1, Math.round((px - L) / (W - L - R) * (pts.length - 1))));
+          hair.setAttribute('x1', x(i)); hair.setAttribute('x2', x(i)); hair.setAttribute('visibility', 'visible');
+          dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(pts[i].v)); dot.setAttribute('visibility', 'visible');
+          tv.textContent = fmtPx(pts[i].v); tt.textContent = when(pts[i].t, true);
+          tip.hidden = false;
+          var left = x(i) / W * r.width, half = tip.offsetWidth / 2;
+          tip.style.left = Math.max(half, Math.min(r.width - half, left)) + 'px';
+        };
+        var leave = function(){ hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+        svg.addEventListener('pointermove', point); svg.addEventListener('pointerdown', point); svg.addEventListener('pointerleave', leave);
+        box.appendChild(svg); box.appendChild(tip);
+      }
+      function loadChart(){
+        getJSON('/api/tokens/' + addr + '/candles?interval=' + iv + '&limit=96').then(function(j){
+          drawChart((Array.isArray(j.candles) ? j.candles : []).map(function(c){ var p = num(c.close), u = num(c.quoteUsd); return {t: num(c.t), v: p != null && u != null ? p * u : null}; }).filter(function(p){ return p.t && p.v != null && p.v > 0; }));
+        }).catch(function(){ var box = $('tkPlot'); box.textContent = ''; box.appendChild(el('p', 'fine', 'The chart could not be loaded right now.')); });
+      }
+      $('tkRange').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; iv = b.dataset.iv; press($('tkRange'), b); loadChart(); });
+
+      /* recent trades */
+      function loadTrades(){
+        getJSON('/api/tokens/' + addr + '/trades?limit=12').then(function(j){
+          var box = $('tkTrades'), list2 = Array.isArray(j.trades) ? j.trades : [];
+          box.textContent = '';
+          if (!list2.length) return box.appendChild(el('p', 'fine', 'No trades yet.'));
+          list2.forEach(function(t){
+            if (!/^0x[0-9a-fA-F]{64}$/.test(t.txHash || '')) return;
+            var row = el('a', 'w-act'), left = el('div', '');
+            row.href = EXPLORER + '/tx/' + t.txHash; row.target = '_blank'; row.rel = 'noopener';
+            left.appendChild(el('b', '', t.isBuy ? 'Buy' : 'Sell'));
+            left.appendChild(el('span', '', amtText(units(t.tokenAmount, 18)) + ' ' + (tok ? tok.s : '') + ' for ' + amtText(units(t.quoteAmount, 18)) + ' ' + quoteSym));
+            row.appendChild(left); row.appendChild(el('div', 'w-act-when', ago(num(t.t) / 1000)));
+            box.appendChild(row);
+          });
+        }).catch(function(){});
+      }
+
+      /* buy / sell */
+      var fAmt = $('tkAmt'), fNote = $('tkNote'), fGo = $('tkGo'), fCancel = $('tkCancel'), fSign = $('tkSign'), fMax = $('tkMax'), fBal = $('tkBal'), fQuick = $('tkQuick');
+      var note = function(kind, text){ fNote.hidden = !text; fNote.className = 'send-note' + (kind ? ' ' + kind : ''); fNote.textContent = text || ''; };
+      var setStep = function(s){ stepNow = s; fAmt.disabled = fMax.disabled = s !== 'edit'; fGo.disabled = s === 'busy'; fGo.textContent = s === 'edit' ? 'Preview' : s === 'busy' ? 'Working…' : 'Confirm ' + side; fCancel.hidden = s !== 'confirm'; };
+      var heldToken = function(){ return mine && Array.isArray(mine.tokens) ? mine.tokens.filter(function(t){ return t.address === addr; })[0] || null : null; };
+      var pairBalance = function(){ if (!mine) return null; if (/^0x0{40}$/.test(quoteAddr) || !quoteAddr) return mine.hype; var t = (mine.tokens || []).filter(function(x){ return x.address === quoteAddr; })[0]; return t ? t.balance : '0'; };
+      function paintTrade(){
+        var on = !!auth.user, sym = tok ? tok.s : 'tokens';
+        fGo.hidden = !on; fSign.hidden = on; if (!on) fCancel.hidden = true;
+        $('tkAmtLabel').textContent = side === 'buy' ? 'Spend (' + quoteSym + ', or $ for dollars)' : 'Sell (' + sym + ', or % of what you hold)';
+        fMax.hidden = side !== 'sell';
+        fQuick.textContent = '';
+        (side === 'buy' ? (quoteSym === 'HYPE' ? ['0.01', '0.05', '0.1', '$5'] : ['$1', '$5', '$20']) : ['25%', '50%', '100%']).forEach(function(v){
+          var b = el('button', '', v); b.type = 'button'; b.onclick = function(){ if (stepNow === 'edit'){ fAmt.value = v; note('', ''); } }; fQuick.appendChild(b);
+        });
+        if (!on) fBal.textContent = '';
+        else if (!mine) fBal.textContent = 'Loading your balance…';
+        else if (side === 'buy'){ var pb = pairBalance(); fBal.textContent = 'Your balance: ' + (pb != null ? fmtAmt(pb) : '?') + ' ' + quoteSym; }
+        else { var h = heldToken(); fBal.textContent = 'You hold: ' + (h ? fmtAmt(h.balance) : '0') + ' ' + sym; }
+      }
+      function loadMine(){
+        if (!auth.user) return;
+        fetch('/api/wallet?extra=' + [addr].concat(recentTokens()).slice(0, 20).join(','), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){ if (j.address){ mine = j; paintTrade(); } }).catch(function(){});
+      }
+      var shareOf = function(balance, pct){
+        var p = String(balance).split('.'), frac = p[1] || '', d = frac.length;
+        var part = (BigInt(p[0] + frac) * BigInt(Math.round(pct * 100)) / 10000n).toString().padStart(d + 1, '0');
+        return (part.slice(0, part.length - d) + (d ? '.' + part.slice(-d) : '')).replace(/\.?0+$/, '') || '0';
+      };
+      var post = function(body){
+        return fetch('/api/wallet/swap', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+          .then(function(r){ return r.json().then(function(j){ j._status = r.status; return j; }, function(){ return {_status: r.status, error: 'The server gave an unreadable answer.'}; }); });
+      };
+      var showQuote = function(j, isMax){
+        var sym = tok ? tok.s : 'tokens';
+        pending = {token: addr, side: j.side, amount: isMax ? 'max' : j.amountIn, confirm: true, expect: j.expect, _max: isMax};
+        setStep('confirm');
+        note('', (j.side === 'buy' ? 'Spend ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + sym
+                                 : 'Sell ' + fmtAmt(j.amountIn) + ' ' + sym + ', receive about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol) + '. This cannot be undone.');
+      };
+      var waitTx = function(hash){
+        var tries = 0;
+        return new Promise(function(done){ (function poll(){
+          fetch(ELY_RPC, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash]})}).then(function(r){ return r.json(); })
+            .then(function(j){ if (j.result && j.result.status) return done(j.result.status === '0x1'); if (++tries >= 15) return done(null); setTimeout(poll, 2000); })
+            .catch(function(){ if (++tries >= 15) return done(null); setTimeout(poll, 2000); });
+        })(); });
+      };
+      function place(tries){
+        var body = {token: pending.token, side: pending.side, amount: pending.amount, confirm: true, expect: pending.expect}, wasMax = pending._max;
+        return post(body).then(function(j){
+          if (j._status === 401){ clearCache(); paintSignedOut(); setStep('edit'); return note('err', 'Sign in with X first.'); }
+          if (j._status === 409 && j.preview){ showQuote(j, wasMax); return note('err', 'The price moved. New quote: ' + fNote.textContent); }
+          if (j.error){ setStep('edit'); return note('err', j.error); }
+          if (j.waiting){
+            if (j.approving) note('', 'Approving the token for Montra first…');
+            if (tries > 20){ setStep('edit'); return note('err', 'Still waiting on the network. Nothing was traded. Try again in a minute.'); }
+            return new Promise(function(r){ setTimeout(r, 3000); }).then(function(){ return place(tries + 1); });
+          }
+          if (!j.hash){ setStep('edit'); return note('err', 'The order did not go through.'); }
+          rememberToken(addr);
+          note('', 'Order sent. Waiting for the network…');
+          return waitTx(j.hash).then(function(ok){
+            setStep('edit'); fAmt.value = ''; pending = null;
+            if (ok === false) note('err', 'The order failed on the network, most likely because the price moved. Nothing was traded, apart from the network fee.');
+            else note('ok', (ok ? 'Done. ' : 'Sent, not confirmed yet. ') + (j.side === 'buy' ? 'Bought about ' + fmtAmt(j.amountOut) + ' ' + (tok ? tok.s : '') : 'Sold ' + fmtAmt(j.amountIn) + ' ' + (tok ? tok.s : '') + ' for about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol) + '.');
+            loadMine(); loadToken(); loadTrades();
+          });
+        });
+      }
+      $('tkSide').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || stepNow !== 'edit') return; side = b.dataset.side; press($('tkSide'), b); fAmt.value = ''; note('', ''); paintTrade(); });
+      fMax.onclick = function(){ fAmt.value = '100%'; note('', ''); };
+      fCancel.onclick = function(){ pending = null; setStep('edit'); note('', ''); };
+      $('tkForm').addEventListener('submit', function(e){
+        e.preventDefault();
+        if (!auth.user || stepNow === 'busy') return;
+        if (stepNow === 'confirm' && pending){ setStep('busy'); note('', 'Sending the order…'); return place(0).catch(function(){ setStep('edit'); note('err', 'No answer from the server. Check your wallet before trying again.'); }); }
+        var v = fAmt.value.trim().replace(',', '.'), amount = v, isMax = false;
+        if (side === 'buy'){
+          if (/^\$\d+(\.\d+)?$/.test(v)){
+            if (!(quoteUsd > 0)) return note('err', 'There is no dollar price for ' + quoteSym + ' right now. Give the amount in ' + quoteSym + '.');
+            amount = (Number(v.slice(1)) / quoteUsd).toFixed(6).replace(/\.?0+$/, '');
+          } else if (!/^\d+(\.\d+)?$/.test(v)) return note('err', 'Enter an amount of ' + quoteSym + ', or dollars such as $5.');
+        } else {
+          var h = heldToken();
+          if (/^\d+(\.\d+)?%$/.test(v)){
+            var pct = Number(v.slice(0, -1));
+            if (!h) return note('err', 'You do not hold this token.');
+            if (!(pct > 0 && pct <= 100)) return note('err', 'Enter a share between 1% and 100%.');
+            if (pct >= 100){ amount = 'max'; isMax = true; } else amount = shareOf(h.balance, pct);
+          } else if (!/^\d+(\.\d+)?$/.test(v)) return note('err', 'Enter an amount of tokens, or a share such as 50%.');
+        }
+        if (!(amount === 'max' || Number(amount) > 0)) return note('err', 'Enter an amount greater than zero.');
+        setStep('busy'); note('', 'Getting a quote…');
+        post({token: addr, side: side, amount: amount}).then(function(j){
+          if (j._status === 401){ clearCache(); paintSignedOut(); setStep('edit'); return note('err', 'Sign in with X first.'); }
+          if (!j.preview || j.error){ setStep('edit'); return note('err', j.error || 'No quote.'); }
+          showQuote(j, isMax);
+        }).catch(function(){ setStep('edit'); note('err', 'No answer from the server.'); });
+      });
+      paintToken = function(){ paintTrade(); if (auth.user && !mine) loadMine(); };
+
+      loadToken(); loadChart(); loadTrades(); paintToken();
+      setInterval(function(){ loadTrades(); }, 20000);
+    })();
+  }
 
   /* ---------- terminal page: typed commands that run from the Montrabot wallet ---------- */
   var termForm = $('termForm');

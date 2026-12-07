@@ -542,3 +542,44 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 
 .lc.go{cursor:pointer}
 .mkt-only{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+/* Token page */
+.tk{padding-top:26px}
+.tk-back{display:inline-block;color:var(--muted);font-size:13px;margin-bottom:16px;text-decoration:none}
+.tk-head{display:flex;align-items:center;gap:14px}
+.tk-logo{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#50d2c1) 22%,transparent);color:var(--c,#50d2c1);font-size:11px}
+.tk-title{min-width:0;flex:1}
+.tk-title h1{font-size:22px;margin:0;overflow-wrap:anywhere}
+.tk-title p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tk-stage{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line-strong);font-size:11px;white-space:nowrap}
+.tk-stage[hidden]{display:none}
+.tk-price{text-align:right;flex:none}
+.tk-price b{display:block;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.tk-price span{font-size:13px}
+.tk-price .up{color:#97fce4}.tk-price .down{color:#ff8a8a}
+.tk-ca{margin:14px 0 16px}
+.tk .panel{margin-bottom:16px;padding:20px}
+.tk .panel h2{font-size:15px;font-weight:600;margin:0 0 12px}
+.tk-chart-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tk-chart-top .tabs{margin:0 0 12px}
+.tk-plot{position:relative;min-height:120px}
+.tk-plot svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tk-plot text{fill:var(--muted);font-size:11px;font-family:inherit}
+.tk-tip{position:absolute;top:0;pointer-events:none;background:#0a1a17;border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;transform:translateX(-50%)}
+.tk-tip b{display:block;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.tk-tip span{color:var(--muted)}
+.tk-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.tk-cols{grid-template-columns:1fr;gap:0}}
+.tk-trade .send{border-top:0;padding-top:4px;margin-top:0}
+.tk-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tk-quick button{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.tk-trade .fine{margin-top:12px}
+.tk-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.tk-row:first-child{border-top:0}
+.tk-row span{color:var(--muted)}
+.tk-row b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tk-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px;min-width:120px}
+.tk-bar i{display:block;height:100%;background:var(--accent-2);border-radius:3px}
+.tk-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.tk-links .btn{padding:9px 14px;font-size:13px}
+.mrow.go{cursor:pointer}
