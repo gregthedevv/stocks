@@ -16,9 +16,12 @@ const hex = function(n){ return '0x' + BigInt(n).toString(16); };
 const sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
 const sameKey = function(a, b){ const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); };
 
-// Replies never contain a link: X charges far more for a post with a link, and a bare address is not one.
-function liveText(cmd, token, pairSymbol){
-  return '$' + cmd.ticker + ' is live on Elysium.\n\nName: ' + cmd.name + '\nCA: ' + token + '\nPair: ' + pairSymbol + ' · Fee: ' + cmd.feePct + '%\n\nTrade it on Montra.';
+// The reply for a finished launch. It carries the token's Montra link, which X bills at its higher rate for posts with a link.
+// Replies about something to fix stay free of links.
+function liveText(cmd, token, pairSymbol, username){
+  return '$' + cmd.ticker + ' is live on Elysium\n\nName: ' + cmd.name + '\nTicker: $' + cmd.ticker + '\nPair: ' + pairSymbol + '\nCA: ' + token
+    + '\n\nTrade on Montra: https://montramarkets.xyz/token/' + token.toLowerCase()
+    + '\nLaunched by ' + (/^[A-Za-z0-9_]{1,15}$/.test(username || '') ? '@' + username : 'the poster') + ' via Montrabot';
 }
 
 // Works out what to do with one mention. Returns { say } to reply, or null to leave the post alone.
@@ -39,7 +42,7 @@ async function handle(m, dry, state){
   const token = await L.predictToken(factory, wallet.address, salt, row.configId);
   if (!w.okAddress(token) || token === w.ZERO) throw new Error('predict');
   // Already launched from this post (an earlier pass got as far as the launch but not the reply).
-  if (await w.rpc('eth_getCode', [token, 'latest']) !== '0x') return { say: liveText(cmd, token, row.pairSymbol), token: token };
+  if (await w.rpc('eth_getCode', [token, 'latest']) !== '0x') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token };
   // Only one launch per pass, and none while this wallet has a transaction still confirming.
   if (state.launched) return { later: true };
   const counts = await Promise.all([w.rpc('eth_getTransactionCount', [wallet.address, 'latest']), w.rpc('eth_getTransactionCount', [wallet.address, 'pending'])]);
@@ -80,7 +83,7 @@ async function handle(m, dry, state){
     await sleep(1500);
     let rc = null;
     try { rc = await w.rpcAny('eth_getTransactionReceipt', [hash]); } catch (e) {}
-    if (rc && rc.status === '0x1') return { say: liveText(cmd, token, row.pairSymbol), token: token, hash: hash };
+    if (rc && rc.status === '0x1') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token, hash: hash };
     if (rc && rc.status === '0x0') return { say: 'The launch was sent but failed on the network. Only the gas was spent. Tag me again to retry.', hash: hash };
   }
   return { later: true, hash: hash };   // not confirmed yet: the next pass finds the token and replies

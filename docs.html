@@ -147,18 +147,20 @@ fee: 1</pre>
           <div><b>desc</b><span>Optional. A short description shown on the token's page.</span></div>
         </div>
         <p class="eg-label">Example reply from the bot</p>
-        <pre class="eg">$ZEP is live on Elysium.
+        <pre class="eg">$ZEP is live on Elysium
 
 Name: Zeropo
+Ticker: $ZEP
+Pair: HYPE
 CA: 0x...
-Pair: HYPE · Fee: 1%
 
-Trade it on Montra.</pre>
+Trade on Montra: [link to the token's Montra page]
+Launched by @you via Montrabot</pre>
         <h3>What happens next</h3>
         <ol>
           <li>The bot reads the post and checks the name, ticker and image, and the pair and fee if you set them.</li>
           <li>It copies the image to Montra's metadata service and sends one transaction from <b>your Montrabot wallet</b>. That single transaction creates the token, opens its pool and locks the liquidity.</li>
-          <li>It replies to your post with the contract address, the pair and the fee.</li>
+          <li>It replies to your post with the name, ticker, pair, contract address and the token's Montra link.</li>
         </ol>
         <p>Because the launch is sent from your own Montrabot wallet, you are the token's creator on Montra and the creator's share of the trading fees is paid to that wallet.</p>
         <h3>What you need first</h3>
