@@ -531,6 +531,7 @@
     return parts.length ? parts.join('  ') : e.kind === 'Approve' ? 'Allowed Montra to trade a token' : e.kind === 'Launch' ? 'New token' : '';
   }
   function okActivity(e){ return e && /^0x[0-9a-fA-F]{64}$/.test(e.hash || '') && typeof e.kind === 'string'; }
+  var actAll = false;
   function loadActivity(){
     var box = $('walletActivity');
     if (!box) return;
@@ -539,12 +540,23 @@
       if (!Array.isArray(j.items)) return box.appendChild(el('p', 'fine', j.error || 'Activity could not be loaded right now.'));
       var items = j.items.filter(okActivity);
       if (!items.length) return box.appendChild(el('p', 'fine', 'Nothing yet.'));
-      items.slice(0, 12).forEach(function(e){
-        var row = el('a', 'w-act' + (e.failed ? ' failed' : '')), left = el('div', ''), right = el('div', 'w-act-when', ago(e.time));
-        row.href = 'https://elysium.kinetiq.xyz/tx/' + e.hash; row.target = '_blank'; row.rel = 'noopener';
-        left.appendChild(el('b', '', e.kind)); left.appendChild(el('span', '', moveText(e)));
-        row.appendChild(left); row.appendChild(right); box.appendChild(row);
-      });
+      // Five to start with; the button shows the rest.
+      var draw = function(){
+        box.textContent = '';
+        items.slice(0, actAll ? items.length : 5).forEach(function(e){
+          var row = el('a', 'w-act' + (e.failed ? ' failed' : '')), left = el('div', ''), right = el('div', 'w-act-when', ago(e.time));
+          row.href = 'https://elysium.kinetiq.xyz/tx/' + e.hash; row.target = '_blank'; row.rel = 'noopener';
+          left.appendChild(el('b', '', e.kind)); left.appendChild(el('span', '', moveText(e)));
+          row.appendChild(left); row.appendChild(right); box.appendChild(row);
+        });
+        if (items.length > 5){
+          var more = el('button', 'w-act-more', actAll ? 'Show less' : 'See all activity (' + items.length + ')');
+          more.type = 'button';
+          more.onclick = function(){ actAll = !actAll; draw(); };
+          box.appendChild(more);
+        }
+      };
+      draw();
     }).catch(function(){ box.textContent = ''; box.appendChild(el('p', 'fine', 'Activity could not be loaded right now.')); });
   }
 
