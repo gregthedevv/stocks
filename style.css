@@ -585,3 +585,6 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .mrow.go{cursor:pointer}
 
 .w-act-more{display:block;width:100%;margin-top:8px;padding:10px;background:none;border:1px solid var(--line);border-radius:10px;color:var(--accent);font:inherit;font-size:13px;cursor:pointer}
+
+/* The typed pair name sits on its own fixed-height line, so the heading never changes height and nothing below it moves. */
+.type-line{display:block;height:1.25em;line-height:1.25;white-space:nowrap;overflow:hidden}
