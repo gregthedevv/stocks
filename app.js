@@ -44,7 +44,7 @@
     var a = String(t.address || '');
     return {s: String(t.symbol || t.name || '?').trim().slice(0, 12), n: String(t.name || '').trim().slice(0, 40), a: /^0x[0-9a-fA-F]{40}$/.test(a) ? a : '',
       px: usd(t.priceUsd, t.price), chg: num(t.change24hPct), mc: usd(t.marketCapUsd, t.marketCap), vol: usd(t.volume24hUsd, t.volume24h),
-      img: imgUrl(t), stage: String(g.stage || ''), creator: String(t.creator || '').toLowerCase()};
+      img: imgUrl(t), stage: String(g.stage || ''), creator: String(t.creator || '').toLowerCase(), at: num(t.launchedAt) || 0};
   }
   function getJSON(path){ return fetch(MONTRA + path).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
   var SAMPLE = [];
@@ -148,11 +148,12 @@
   if (lcGrid){
     (function(){
       var PER = 12;
-      // Launches shows only tokens deployed by Montrabot. Put the bot's deployer wallet here (the address
-      // Montra records as each token's creator). While it is empty, the section shows a "no launches yet" note.
-      var BOT_CREATOR = '';
-      var BOT = /^0x[0-9a-fA-F]{40}$/.test(BOT_CREATOR) ? BOT_CREATOR.toLowerCase() : '';
-      var VIEWS = {'new': 'sort=new', old: 'sort=old', mcap: 'sort=mcap', volume: 'sort=volume', graduated: 'stage=graduated&sort=mcap'};
+      // Launches shows only tokens launched through Montrabot. The site keeps their addresses; prices and pictures come from Montra.
+      var SORT = {
+        'new': function(x, y){ return y.at - x.at; }, old: function(x, y){ return x.at - y.at; },
+        mcap: function(x, y){ return (y.mc || 0) - (x.mc || 0); }, volume: function(x, y){ return (y.vol || 0) - (x.vol || 0); }, graduated: function(x, y){ return (y.mc || 0) - (x.mc || 0); }
+      };
+      var all = [];
       var tabs = $('lcTabs'), search = $('lcSearch'), prev = $('lcPrev'), next = $('lcNext'), info = $('lcPage'), src = $('lcSrc'), pager = $('lcPager');
       var view = 'mcap', page = 1, pages = 1, rows = [], isLive = false, timer = null, query = '', seq = 0;
       var COPY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.500" y="5.500" width="8" height="8" rx="1.500"/><path d="M10.500 5.500V4A1.500 1.500 0 009 2.500H4A1.500 1.500 0 002.500 4v5A1.500 1.500 0 004 10.500h1.500"/></svg>';
@@ -169,7 +170,9 @@
         else if (r.stage === 'graduating') pic.appendChild(el('span', 'lc-badge soon', 'About to graduate'));
         pic.appendChild(el('span', 'lc-mcap', 'MCap ' + fmtVol(r.mc)));
         c.appendChild(pic);
-        c.appendChild(el('h3', '', r.n || r.s));
+        var h3 = el('h3'), nameLink = el('a', '', r.n || r.s);
+        if (r.a){ nameLink.href = 'https://montramarkets.xyz/token/' + r.a.toLowerCase(); nameLink.target = '_blank'; nameLink.rel = 'noopener'; }
+        h3.appendChild(nameLink); c.appendChild(h3);
         c.appendChild(el('p', 'lc-sym', '$' + r.s));
         var row = el('div', 'lc-row'); row.appendChild(el('span', '', '24h Volume')); row.appendChild(el('b', '', fmtVol(r.vol)));
         var chg = el('b', r.chg == null ? '' : r.chg >= 0 ? 'up' : 'down', fmtPct(r.chg)); row.appendChild(chg);
@@ -190,7 +193,7 @@
         rows.forEach(function(r){ lcGrid.appendChild(card(r)); });
         if (!rows.length) lcGrid.appendChild(el('div', 'mkt-empty', query ? 'No Montrabot launch matches that search.' : 'No launches in this list yet.'));
         src.textContent = isLive ? '' : 'Sample tokens';
-        pager.hidden = !!query;
+        pager.hidden = pages <= 1;
         info.textContent = 'Page ' + page + ' of ' + pages;
         prev.disabled = page <= 1; next.disabled = page >= pages;
       }
@@ -202,32 +205,38 @@
         var none = lcGrid.querySelector('.lc-none');
         if (on && !none){ lcGrid.textContent = ''; none = el('div', 'lc-none'); none.appendChild(el('h3', '', 'No launches yet')); lcGrid.appendChild(none); }
       }
-      if (!BOT){ showNone(true); return; }
+      // Pick, filter, sort and page the launches in the browser: the list is short.
+      function show(){
+        var q = query.toLowerCase();
+        var picked = all.filter(function(r){
+          if (view === 'graduated' && !q && r.stage !== 'graduated') return false;
+          return !q || r.s.toLowerCase().indexOf(q) >= 0 || r.n.toLowerCase().indexOf(q) >= 0 || r.a.toLowerCase() === q;
+        }).sort(SORT[view] || SORT.mcap);
+        pages = Math.max(1, Math.ceil(picked.length / PER)); if (page > pages) page = pages;
+        rows = picked.slice((page - 1) * PER, page * PER);
+        isLive = true;
+        if (!all.length){ showNone(true); return; }
+        showNone(false);
+        render();
+      }
       function load(){
         clearTimeout(timer);
-        var mine = ++seq, req;
-        if (query){
-          req = /^0x[0-9a-fA-F]{40}$/.test(query)
-            ? getJSON('/api/tokens/' + query.toLowerCase()).then(function(j){ return [j.token || j]; }, function(){ return []; })
-            : getJSON('/api/tokens?search=' + encodeURIComponent(query) + '&creator=' + BOT + '&limit=24').then(list);
-          req.then(function(ts){ if (mine !== seq) return; rows = ts.map(norm).filter(function(r){ return r.creator === BOT; }); isLive = true; render(); }).catch(function(){ if (mine === seq) fail(); });
-          return;
-        }
-        getJSON('/api/tokens?' + VIEWS[view] + '&creator=' + BOT + '&limit=' + PER + '&page=' + page).then(function(j){
+        var mine = ++seq;
+        fetch('/api/launches').then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){
+          var addrs = (Array.isArray(j.tokens) ? j.tokens : []).filter(function(x){ return /^0x[0-9a-f]{40}$/.test(x); }).slice(0, 60);
+          // A token Montra has not indexed yet is skipped until it has.
+          return Promise.all(addrs.map(function(x){ return getJSON('/api/tokens/' + x).then(function(t){ return norm(t.token || t); }, function(){ return null; }); }));
+        }).then(function(ts){
           if (mine !== seq) return;
-          rows = list(j).map(norm); isLive = true; pages = Math.max(1, +j.pages || +j.totalPages || 1);
-          if (rows.length) hasAny = true;
-          // Nothing launched yet: keep only the "No launches yet" box and check again shortly.
-          if (!hasAny && view === 'mcap' && page === 1){ showNone(true); timer = setTimeout(load, 20000); return; }
-          showNone(false);
-          render();
-          timer = setTimeout(load, 20000);
+          all = ts.filter(function(r){ return r && r.a; });
+          show();
+          timer = setTimeout(load, 30000);
         }).catch(function(){ if (mine !== seq) return; fail(); timer = setTimeout(load, 30000); });
       }
       function loading(){ if (isLive){ lcGrid.textContent = ''; lcGrid.appendChild(el('div', 'mkt-empty', 'Loading…')); } }
       tabs.addEventListener('click', function(e){
         var b = e.target.closest('button'); if (!b) return;
-        view = b.dataset.view; press(tabs, b); query = ''; search.value = ''; page = 1; pages = 1; loading(); load();
+        view = b.dataset.view; press(tabs, b); query = ''; search.value = ''; page = 1; show();
       });
       var deb = null;
       search.addEventListener('input', function(){
@@ -235,12 +244,12 @@
         deb = setTimeout(function(){
           var q = search.value.trim();
           query = (q.length >= 2) ? q : '';
-          page = 1; loading(); load();
+          page = 1; show();
         }, 300);
       });
       search.form && search.form.addEventListener('submit', function(e){ e.preventDefault(); });
-      prev.addEventListener('click', function(){ if (page > 1){ page--; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
-      next.addEventListener('click', function(){ if (page < pages){ page++; loading(); load(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
+      prev.addEventListener('click', function(){ if (page > 1){ page--; show(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
+      next.addEventListener('click', function(){ if (page < pages){ page++; show(); lcGrid.scrollIntoView({block: 'start', behavior: reduce ? 'auto' : 'smooth'}); } });
       showNone(true); load();
     })();
   }

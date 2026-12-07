@@ -60,6 +60,7 @@ module.exports = async function handler(req, res){
     if (sent.tooMuchGas) return s.json(res, 400, { error: 'This launch needs more gas than Montrabot allows. Nothing was sent.' });
     if (sent.sendFailed) return s.json(res, 502, { error: 'The launch could not be sent. Nothing was spent. Try again in a minute.' });
     await lim.note('launch', session.id);
+    if (sent.status !== 'failed') await lim.recordLaunch(prep.token);
     if (sent.status === 'failed') return s.json(res, 200, Object.assign({ ok: false, status: 'failed', hash: sent.hash, error: 'The launch was sent but failed on the network. Only the gas was spent.' }, summary));
     s.json(res, 200, Object.assign({ ok: true, status: sent.status, hash: sent.hash }, summary));
   } catch (e) {

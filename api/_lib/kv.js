@@ -19,4 +19,8 @@ async function unlock(key){ try { await command(['DEL', key]); } catch (e) {} }
 async function total(key){ const v = await command(['GET', key]); const n = Number(v); return isFinite(n) ? n : 0; }
 async function add(key, amount, seconds){ await command(['INCRBYFLOAT', key, String(amount)]); await command(['EXPIRE', key, String(seconds)]); }
 
-module.exports = { ready, get, set, lock, unlock, total, add };
+// A short list, newest first, trimmed to `keep` entries.
+async function push(key, value, keep){ await command(['LPUSH', key, String(value)]); await command(['LTRIM', key, '0', String(keep - 1)]); }
+async function range(key, n){ const v = await command(['LRANGE', key, '0', String(n - 1)]); return Array.isArray(v) ? v : []; }
+
+module.exports = { ready, get, set, lock, unlock, total, add, push, range };

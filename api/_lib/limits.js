@@ -12,4 +12,9 @@ const key = function(kind, id){ return 'mb:' + kind + ':' + id + ':' + day(); };
 async function count(kind, id){ if (!kv.ready()) return 0; try { return await kv.total(key(kind, id)); } catch (e) { return 0; } }
 async function note(kind, id){ if (!kv.ready()) return; try { await kv.add(key(kind, id), 1, 2 * 86400); } catch (e) {} }
 
-module.exports = { LAUNCHES_PER_DAY, REPLIES_PER_DAY, BOT_LAUNCHES_PER_DAY, count, note };
+// Tokens launched through Montrabot, newest first, for the Launches list on the home page.
+const LAUNCHES_KEY = 'mb:launches';
+async function recordLaunch(token){ if (!kv.ready() || !/^0x[0-9a-fA-F]{40}$/.test(token || '')) return; try { await kv.push(LAUNCHES_KEY, token.toLowerCase(), 500); } catch (e) {} }
+async function launches(){ if (!kv.ready()) return []; try { return await kv.range(LAUNCHES_KEY, 500); } catch (e) { return []; } }
+
+module.exports = { LAUNCHES_PER_DAY, REPLIES_PER_DAY, BOT_LAUNCHES_PER_DAY, count, note, recordLaunch, launches };

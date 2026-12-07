@@ -64,6 +64,7 @@ async function handle(m, dry, state){
     return { say: 'I could not send the launch. Nothing was spent. Tag me again in a minute.' };
   }
   await lim.note('launch', m.authorId); await lim.note('launch', 'bot');
+  if (sent.status !== 'failed') await lim.recordLaunch(token);
   if (sent.status === 'live') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token, hash: sent.hash };
   if (sent.status === 'failed') return { say: 'The launch was sent but failed on the network. Only the gas was spent. Tag me again to retry.', hash: sent.hash };
   return { later: true, hash: sent.hash };   // not confirmed yet: the next pass finds the token and replies
