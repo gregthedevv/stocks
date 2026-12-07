@@ -1,7 +1,7 @@
 // One pass of the Montrabot X bot: read new mentions of @Montra_Bot, launch the tokens they ask for, and reply.
 // Something has to call this address about once a minute (a scheduler), with the secret key:  /api/bot/run?key=BOT_KEY
 // Each launch is sent from the Montrabot wallet of the person who posted, so they are the token's creator and pay its gas.
-// Needs in the host's environment: BOT_KEY, X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET, PRIVY_APP_ID, PRIVY_APP_SECRET.
+// Needs in the host's environment: BOT_KEY, the bot's X keys (see _lib/x.js), PRIVY_APP_ID, PRIVY_APP_SECRET, and storage for the X token.
 // Optional: MONTRA_BUILDER_CODE (Montra builder programme code).
 const crypto = require('crypto');
 const s = require('../_lib/session');
@@ -92,23 +92,25 @@ module.exports = async function handler(req, res){
   const key = q.get('key') || req.headers['x-bot-key'] || '';
   if (!process.env.BOT_KEY || process.env.BOT_KEY.length < 16) return s.json(res, 503, { error: 'BOT_KEY is not set (at least 16 characters).' });
   if (!sameKey(key, process.env.BOT_KEY)) return s.json(res, 401, { error: 'Wrong key.' });
-  if (!x.ready() || !x.botId()) return s.json(res, 503, { error: 'The bot\'s X keys are not set.' });
+  if (!x.ready()) return s.json(res, 503, { error: 'The bot\'s X keys are not set.' });
   if (!w.privyReady()) return s.json(res, 503, { error: 'Wallets are not connected.' });
 
   const dry = q.get('dry') === '1';
   const since = new Date(Date.now() - WINDOW_MIN * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
   const state = { launched: false, notes: [] }, out = { ok: true, dry: dry, seen: 0, replied: 0, launched: [], waiting: 0 };
-  let list, done;
+  let list, done, bot;
   try {
-    const got = await Promise.all([x.mentions(since), x.repliedTo(since)]);
+    bot = await x.connect();
+    const got = await Promise.all([x.mentions(bot, since), x.repliedTo(bot, since)]);
     list = got[0]; done = got[1];
   } catch (e) {
+    if (e.code === 'reconnect' || e.code === 'busy') return s.json(res, 503, { error: e.detail });
     return s.json(res, 502, { error: 'X did not answer: ' + (e.status || '') + ' ' + (e.detail || '') });
   }
   out.seen = list.length;
   for (const m of list){
     if (out.replied >= MAX_REPLIES) break;
-    if (done[m.id] || m.repost || m.authorId === x.botId()) continue;
+    if (done[m.id] || m.repost || m.authorId === bot.id) continue;
     let act;
     try { act = await handle(m, dry, state); }
     catch (e) { state.notes.push('error on ' + m.id + ': ' + String(e && e.message).slice(0, 120)); continue; }   // a passing fault: try again next pass
@@ -116,7 +118,7 @@ module.exports = async function handler(req, res){
     if (act.later){ out.waiting++; if (act.hash) out.launched.push({ post: m.id, hash: act.hash, pending: true }); continue; }
     if (act.token && act.hash) out.launched.push({ post: m.id, token: act.token, hash: act.hash });
     if (dry){ state.notes.push(m.id + ' -> ' + act.say.split('\n')[0]); continue; }
-    try { await x.reply(m.id, act.say); out.replied++; }
+    try { await x.reply(bot, m.id, act.say); out.replied++; }
     catch (e) { state.notes.push('reply failed for ' + m.id + ': ' + (e.status || '') + ' ' + (e.detail || '')); }
   }
   out.notes = state.notes;

@@ -10,17 +10,22 @@ module.exports = async function handler(req, res){
   const key = String(q.get('key') || ''), want = String(process.env.BOT_KEY || '');
   if (want.length < 16) return s.json(res, 503, { error: 'BOT_KEY is not set (at least 16 characters).' });
   if (key.length !== want.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want))) return s.json(res, 401, { error: 'Wrong key.' });
+  const kv = require('../_lib/kv');
   const out = {
-    bot_key_set: true,
-    x_api_key_set: Boolean(process.env.X_API_KEY), x_api_secret_set: Boolean(process.env.X_API_SECRET),
-    x_access_token_set: Boolean(process.env.X_ACCESS_TOKEN), x_access_secret_set: Boolean(process.env.X_ACCESS_SECRET),
-    bot_account_id: x.botId(), wallets_connected: w.privyReady(),
-    builder_code: process.env.MONTRA_BUILDER_CODE || null
+    bot_key_set: true, x_keys: x.mode(), storage_connected: kv.ready(),
+    x_bot_access_token_set: Boolean(process.env.X_BOT_ACCESS_TOKEN), x_bot_refresh_token_set: Boolean(process.env.X_BOT_REFRESH_TOKEN),
+    x_client_id_set: Boolean(process.env.X_CLIENT_ID), x_client_secret_set: Boolean(process.env.X_CLIENT_SECRET),
+    wallets_connected: w.privyReady(), builder_code: process.env.MONTRA_BUILDER_CODE || null
   };
+  if (out.x_keys === 'oauth2-no-refresh') out.warning = 'The bot can only use the access token from the X console, which stops working two hours after it was made. Connect storage (Upstash Redis) and set X_BOT_REFRESH_TOKEN so it can renew the token.';
   // One read from X proves the keys work.
-  if (x.ready() && x.botId()){
-    try { const list = await x.mentions(new Date(Date.now() - 20 * 60000).toISOString().replace(/\.\d+Z$/, 'Z')); out.x_read_ok = true; out.mentions_last_20_min = list.length; }
-    catch (e) { out.x_read_ok = false; out.x_error = (e.status || '') + ' ' + (e.detail || ''); }
+  if (x.ready()){
+    try {
+      const bot = await x.connect();
+      out.bot_account_id = bot.id; if (bot.username) out.bot_account = '@' + bot.username;
+      const list = await x.mentions(bot, new Date(Date.now() - 20 * 60000).toISOString().replace(/\.\d+Z$/, 'Z'));
+      out.x_read_ok = true; out.mentions_last_20_min = list.length;
+    } catch (e) { out.x_read_ok = false; out.x_error = ((e.status || '') + ' ' + (e.detail || e.message || '')).trim(); }
   }
   s.json(res, 200, out);
 };
