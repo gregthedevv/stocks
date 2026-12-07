@@ -109,4 +109,58 @@ async function tokenHoldings(address){
   return answered ? out : null;
 }
 
-module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings };
+// Has the wallet provider sign a transaction, then broadcasts it to Elysium. Returns the transaction hash.
+// Throws an Error whose `stage` is 'sign' (nothing was sent) or 'send' (the network refused it).
+async function signAndSend(walletId, tx){
+  let signed;
+  try {
+    const r = await privy('/v1/wallets/' + encodeURIComponent(walletId) + '/rpc', { body: { method: 'eth_signTransaction', params: { transaction: tx } } });
+    const j = await r.json().catch(function(){ return {}; });
+    signed = r.ok && j.data && j.data.signed_transaction;
+  } catch (e) { signed = null; }
+  if (typeof signed !== 'string' || !/^0x[0-9a-fA-F]+$/.test(signed)){ const e = new Error('sign'); e.stage = 'sign'; throw e; }
+  try { return await rpc('eth_sendRawTransaction', [signed]); }
+  catch (e) { const x = new Error('send'); x.stage = 'send'; x.why = e.rpc && typeof e.rpc.message === 'string' ? e.rpc.message.slice(0, 140) : ''; throw x; }
+}
+
+// Montra's contracts, found through its on-chain registry.
+const REGISTRY = '0xf1e2fa75422f889e565f3142bdbf60b28dce2aa7';
+const ZERO = '0x0000000000000000000000000000000000000000';
+const SEL = { get: '0x8eaa6ac0', isKnownHook: '0xfc40113f', tokenView: '0x72d9d212', quote: '0x9efe7d00', swap: '0x9bfaf204', approve: '0x095ea7b3', allowance: '0xdd62ed3e' };
+const h32 = function(x){ return BigInt.asUintN(256, BigInt(x)).toString(16).padStart(64, '0'); };
+const word = function(hex, i){ return hex.replace(/^0x/, '').slice(i * 64, i * 64 + 64); };
+const wAddr = function(hex, i){ return '0x' + word(hex, i).slice(24); };
+const wInt = function(hex, i, bits, signed){ const m = BigInt.asUintN(bits || 256, BigInt('0x' + (word(hex, i) || '0'))); return signed ? BigInt.asIntN(bits || 256, m) : m; };
+const strKey = function(text){ return Buffer.from(text, 'utf8').toString('hex').padEnd(64, '0'); };
+const call = function(to, data, from){ const c = { to: to, data: data }; if (from) c.from = from; return rpc('eth_call', [c, 'latest']); };
+const keyEnc = function(k){ return pad(k.currency0.slice(2)) + pad(k.currency1.slice(2)) + h32(k.fee) + h32(k.tickSpacing) + pad(k.hooks.slice(2)); };
+
+let montra = null;
+async function montraContracts(){
+  if (montra) return montra;
+  const got = await Promise.all([call(REGISTRY, SEL.get + strKey('router')), call(REGISTRY, SEL.get + strKey('lens'))]);
+  const router = wAddr(got[0], 0), lens = wAddr(got[1], 0);
+  if (router === ZERO || lens === ZERO) throw new Error('registry');
+  montra = { router: router, lens: lens };
+  return montra;
+}
+// The Montra pool for a launched token. Returns null when the token has no pool Montra recognises.
+async function poolFor(token){
+  const m = await montraContracts();
+  let view;
+  try { view = await call(m.lens, SEL.tokenView + pad(token.slice(2))); } catch (e) { return null; }
+  if (view.replace(/^0x/, '').length < 64 * 5) return null;
+  const key = { currency0: wAddr(view, 0), currency1: wAddr(view, 1), fee: wInt(view, 2, 24), tickSpacing: wInt(view, 3, 24, true), hooks: wAddr(view, 4) };
+  token = token.toLowerCase();
+  if (key.currency0 !== token && key.currency1 !== token) return null;
+  if (key.hooks === ZERO || wInt(await call(REGISTRY, SEL.isKnownHook + pad(key.hooks.slice(2))), 0) !== 1n) return null;
+  const quote = key.currency0 === token ? key.currency1 : key.currency0;
+  const known = PAIR_TOKENS.filter(function(p){ return p[1] === quote; })[0];
+  return { router: m.router, key: key, token: token, quote: quote, quoteNative: quote === ZERO, quoteSymbol: quote === ZERO ? 'HYPE' : known ? known[0] : quote.slice(0, 6) + '…' + quote.slice(-4) };
+}
+async function poolQuote(pool, zeroForOne, amountIn, from){ return wInt(await call(pool.router, SEL.quote + keyEnc(pool.key) + h32(zeroForOne ? 1 : 0) + h32(amountIn), from), 0); }
+function swapData(pool, zeroForOne, amountIn, minOut, recipient, deadline){ return SEL.swap + keyEnc(pool.key) + h32(zeroForOne ? 1 : 0) + h32(amountIn) + h32(minOut) + pad(recipient.slice(2)) + h32(deadline); }
+async function allowance(token, owner, spender){ return wInt(await call(token, SEL.allowance + pad(owner.slice(2)) + pad(spender.slice(2))), 0); }
+function approveData(spender, amount){ return SEL.approve + pad(spender.slice(2)) + h32(amount); }
+
+module.exports = { CHAIN_ID, privyReady, privy, okAddress, externalIdFor, findWallet, rpc, formatUnits, formatWei, parseUnits, parseHype, hypeBalance, tokenBalance, tokenDecimals, transferData, tokenHoldings, signAndSend, poolFor, poolQuote, swapData, allowance, approveData, ZERO };

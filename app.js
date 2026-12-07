@@ -354,8 +354,6 @@
         var post = el('a', 'btn btn-solid', 'Post to @Montra_Bot'); post.target = '_blank'; post.rel = 'noopener';
         post.href = 'https://x.com/intent/post?text=' + encodeURIComponent('@Montra_Bot launch\nname: \nticker: \npair: HYPE\nfee: 1');
         dlg.appendChild(post);
-      } else if (why === 'wallet' || why === 'terminal'){
-        dlg.appendChild(el('p', 'fine', 'Your Montrabot wallet and the terminal are not live yet.'));
       }
       var out = el('button', 'btn btn-ghost', 'Sign out'); out.type = 'button';
       out.addEventListener('click', function(){
@@ -393,8 +391,9 @@
     signIn(t.dataset.signin);
   });
   // Show who is signed in on the menu button.
-  var SIGN_HTML = null;
+  var SIGN_HTML = null, paintTerm = function(){};
   function paintAuth(){
+    paintTerm();
     document.querySelectorAll('.nav-sign [data-signin]').forEach(function(b){
       if (SIGN_HTML == null) SIGN_HTML = b.innerHTML;
       if (!auth.user){ b.innerHTML = SIGN_HTML; return; }
@@ -556,9 +555,219 @@
     }
   } catch (e) {}
 
-  /* ---------- terminal page: the input stays off until sign-in exists ---------- */
+  /* ---------- terminal page: typed commands that run from the Montrabot wallet ---------- */
   var termForm = $('termForm');
-  if (termForm) termForm.addEventListener('submit', function(e){ e.preventDefault(); });
+  if (termForm){
+    var tIn = $('termInput'), tBody = $('termBody'), tRun = $('termRun'), tSign = $('termSign');
+    var EXPLORER = 'https://elysium.kinetiq.xyz', ELY_RPC = 'https://rpc.elysium.kinetiq.xyz';
+    var pendingOrder = null, tBusy = false, isAddr = function(v){ return /^0x[0-9a-fA-F]{40}$/.test(v); };
+    var short = function(a){ return a.slice(0, 6) + '…' + a.slice(-4); };
+    var say = function(cls, text){ var p = el('p', cls, text); tBody.appendChild(p); tBody.scrollTop = tBody.scrollHeight; return p; };
+    var bot = function(text){ return say('bot', text); };
+    var bad = function(text){ return say('bot err', text); };
+    var busy = function(on){ tBusy = on; tIn.disabled = on || !auth.user; tRun.disabled = on; if (!on && auth.user) tIn.focus(); };
+    var post = function(path, body){
+      return fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+        .then(function(r){ return r.json().then(function(j){ j._status = r.status; return j; }, function(){ return {_status: r.status, error: 'The server gave an unreadable answer.'}; }); });
+    };
+    var myWallet = function(){
+      return fetch('/api/wallet', {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+        if (!j.address) throw new Error(j.error || 'Your wallet could not be loaded.');
+        return j;
+      });
+    };
+    // Offer yes / no as buttons as well as typed answers.
+    var askConfirm = function(p){
+      var row = el('span', 'term-yn'), y = el('button', '', 'yes'), n = el('button', '', 'no');
+      y.type = n.type = 'button';
+      y.onclick = function(){ if (!tBusy){ row.remove(); run('yes'); } };
+      n.onclick = function(){ if (!tBusy){ row.remove(); run('no'); } };
+      row.appendChild(y); row.appendChild(n); p.appendChild(row);
+      tBody.scrollTop = tBody.scrollHeight;
+    };
+    var txLine = function(text, hash){
+      var p = bot(text + ' '), a = el('a', '', 'View transaction');
+      a.href = EXPLORER + '/tx/' + hash; a.target = '_blank'; a.rel = 'noopener';
+      p.appendChild(a);
+      return p;
+    };
+    // Ask the network whether a transaction went through. Resolves true, false, or null when it is still unknown.
+    var waitTx = function(hash){
+      var tries = 0;
+      return new Promise(function(done){
+        (function poll(){
+          fetch(ELY_RPC, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash]})})
+            .then(function(r){ return r.json(); })
+            .then(function(j){ if (j.result && j.result.status) return done(j.result.status === '0x1'); if (++tries >= 15) return done(null); setTimeout(poll, 2000); })
+            .catch(function(){ if (++tries >= 15) return done(null); setTimeout(poll, 2000); });
+        })();
+      });
+    };
+    var settle = function(hash, okText, failText){
+      return waitTx(hash).then(function(ok){
+        if (ok === true) bot(okText);
+        else if (ok === false) bad(failText);
+        else bot('Not confirmed yet. Type balance in a minute to check.');
+      });
+    };
+
+    // Find a token on Montra by ticker or address. Tickers are not unique, so more than one match is never guessed.
+    var findMarket = function(q){
+      if (isAddr(q)) return getJSON('/api/tokens/' + q.toLowerCase()).then(function(j){ var t = j.token || j; if (!t || !isAddr(t.address || '')) throw new Error('none'); return t; }, function(){ throw new Error('No Montra token at that address.'); });
+      return getJSON('/api/tokens?limit=30&sort=mcap&search=' + encodeURIComponent(q)).then(function(j){
+        var hits = list(j).filter(function(t){ return String(t.symbol || '').toLowerCase() === q.toLowerCase() && isAddr(t.address || ''); });
+        if (!hits.length) throw new Error('No Montra token with the ticker ' + q.toUpperCase() + '. Check the ticker, or use the token address.');
+        if (hits.length > 1){
+          var e = new Error('many'); e.lines = ['More than one token uses the ticker ' + q.toUpperCase() + '. Use the address of the one you mean:'].concat(hits.slice(0, 5).map(function(t){ var n = norm(t); return n.n + ' · market cap ' + fmtVol(n.mc) + ' · ' + t.address; }));
+          throw e;
+        }
+        return hits[0];
+      });
+    };
+    // Find a token the wallet holds, by ticker or address.
+    var findHeld = function(q, tokens){
+      tokens = (tokens || []).filter(okToken);
+      var hits = tokens.filter(function(t){ return isAddr(q) ? t.address === q.toLowerCase() : t.symbol.toLowerCase() === q.toLowerCase(); });
+      if (!hits.length) throw new Error('Your wallet holds no ' + (isAddr(q) ? 'token at that address' : q.toUpperCase()) + '.');
+      if (hits.length > 1){ var e = new Error('many'); e.lines = ['Your wallet holds more than one ' + q.toUpperCase() + '. Use the address:'].concat(hits.map(function(t){ return t.name + ' · ' + fmtAmt(t.balance) + ' · ' + t.address; })); throw e; }
+      return hits[0];
+    };
+    var fail = function(e){ if (e && e.lines) e.lines.forEach(function(l, i){ i ? bot(l) : bad(l); }); else bad(e && e.message && e.message !== 'none' ? e.message : 'That did not work. Please try again.'); };
+    var amountOk = function(v){ return /^(max|all)$/i.test(v) || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0); };
+    var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
+
+    var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price ZEP · price, market cap and volume',
+      'buy ZEP 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell ZEP 1000 · or: sell ZEP max',
+      'swap 1 HYPE to ZEP · same as buy; swap 1000 ZEP to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 ZEP to 0x…',
+      'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
+
+    function previewSwap(side, q, amount){
+      var lookup = side === 'sell' ? myWallet().then(function(w){ return findHeld(q, w.tokens); }).then(function(h){ return {address: h.address, symbol: h.symbol, name: h.name}; })
+                                   : findMarket(q).then(function(t){ var n = norm(t); return {address: t.address.toLowerCase(), symbol: n.s, name: n.n, mc: n.mc, want: null}; });
+      return lookup.then(function(t){
+        return post('/api/wallet/swap', {token: t.address, side: side, amount: amount}).then(function(j){
+          if (!j.preview || j.error) throw new Error(j.error || 'No quote.');
+          return {t: t, j: j};
+        });
+      });
+    }
+    function showSwap(o){
+      var j = o.j, t = o.t, buy = j.side === 'buy';
+      bot((buy ? 'Buy ' : 'Sell ') + t.symbol + (t.name && t.name !== t.symbol ? ' (' + t.name + ')' : '') + ' · ' + t.address + (t.mc != null ? ' · market cap ' + fmtVol(t.mc) : ''));
+      var p = bot((buy ? 'Spend ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + t.symbol
+                       : 'Sell ' + fmtAmt(j.amountIn) + ' ' + t.symbol + ', receive about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol)
+        + '. The order is cancelled if it would return over ' + j.slippagePct + '% less. Confirm?');
+      pendingOrder = {kind: 'swap', body: {token: t.address, side: j.side, amount: j.amountIn, confirm: true, expect: j.expect}, t: t, tries: 0};
+      askConfirm(p);
+    }
+    function placeSwap(o){
+      return post('/api/wallet/swap', o.body).then(function(j){
+        if (j._status === 409 && j.preview){ bad(j.error); showSwap({t: o.t, j: j}); return; }
+        if (j.error) return bad(j.error);
+        if (j.waiting){
+          if (j.approving) bot('Approving ' + (o.body.side === 'sell' ? o.t.symbol : 'the pair asset') + ' for Montra first…');
+          if (++o.tries > 20) return bad('Still waiting on the network. Nothing was traded. Try the order again in a minute.');
+          return new Promise(function(r){ setTimeout(r, 3000); }).then(function(){ return placeSwap(o); });
+        }
+        if (!j.hash) return bad('The order did not go through.');
+        txLine('Order sent.', j.hash);
+        return settle(j.hash, 'Done. ' + (j.side === 'buy' ? 'Bought about ' + fmtAmt(j.amountOut) + ' ' + o.t.symbol + ' for ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol : 'Sold ' + fmtAmt(j.amountIn) + ' ' + o.t.symbol + ' for about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol) + '.',
+          'The order failed on the network, most likely because the price moved. Nothing was traded, apart from the network fee.');
+      });
+    }
+
+    function run(text){
+      text = String(text).trim().replace(/\s+/g, ' ');
+      if (!text || tBusy) return;
+      say('me', text);
+      var w = text.split(' '), cmd = w[0].toLowerCase(), work = null, m;
+      var order = pendingOrder; pendingOrder = null;
+      tBody.querySelectorAll('.term-yn').forEach(function(n){ n.remove(); });
+
+      if (/^(yes|y|confirm)$/.test(cmd)){
+        if (!order) return bot('Nothing to confirm.');
+        if (order.kind === 'swap') work = placeSwap(order);
+        else work = post('/api/wallet/send', order.body).then(function(j){
+          if (j.error || !j.hash) return bad(j.error || 'The transfer did not go through.');
+          txLine('Sent ' + fmtAmt(j.amount) + ' ' + order.symbol + ' to ' + short(j.to) + '.', j.hash);
+          return settle(j.hash, 'Confirmed.', 'The transfer failed on the network. Nothing moved, apart from the network fee.');
+        });
+      }
+      else if (/^(no|n|cancel)$/.test(cmd)) return bot(order ? 'Cancelled. Nothing was sent.' : 'Nothing to cancel.');
+      else if (cmd === 'help' || cmd === '?') return HELP.forEach(function(l){ bot(l); });
+      else if (cmd === 'clear'){ tBody.textContent = ''; return; }
+      else if (cmd === 'address') work = myWallet().then(function(j){ bot(j.address); });
+      else if (/^(balance|bal|balances|wallet)$/.test(cmd)) work = myWallet().then(function(j){
+        bot((j.hype != null ? fmtAmt(j.hype) : '?') + ' HYPE');
+        if (j.tokens === null) return bot('Tokens could not be loaded right now.');
+        (j.tokens || []).filter(okToken).forEach(function(t){ bot(fmtAmt(t.balance) + ' ' + t.symbol + (typeof t.usd === 'number' ? ' · ' + (t.usd < 0.01 ? '< $0.01' : fmtVol(t.usd)) : '')); });
+      });
+      else if (cmd === 'price'){
+        if (!w[1]) return bot('Use: price ZEP');
+        work = findMarket(w[1]).then(function(t){ var n = norm(t); bot(n.s + (n.n ? ' (' + n.n + ')' : '') + ' · ' + fmtPx(n.px) + ' · 24h ' + fmtPct(n.chg) + ' · market cap ' + fmtVol(n.mc) + ' · 24h volume ' + fmtVol(n.vol)); bot(t.address); });
+      }
+      else if (cmd === 'send'){
+        m = /^send (\S+) (\S+) to (\S+)$/i.exec(text);
+        if (!m || !amountOk(m[1])) return bot('Use: send 5 HYPE to 0x…');
+        if (!isAddr(m[3])) return bad('Enter a valid address: 0x followed by 40 characters.');
+        var hype = /^hype$/i.test(m[2]);
+        work = (hype ? Promise.resolve(null) : myWallet().then(function(j){ return findHeld(m[2], j.tokens); })).then(function(t){
+          var sym = t ? t.symbol : 'HYPE';
+          var p = bot('Send ' + (amt(m[1]) === 'max' ? (t ? 'all your ' + sym : 'your whole HYPE balance, less the network fee,') : m[1] + ' ' + sym) + (t ? ' (' + t.address + ')' : '') + ' to ' + m[3] + '. This cannot be undone. Confirm?');
+          pendingOrder = {kind: 'send', symbol: sym, body: {to: m[3], amount: amt(m[1]), token: t ? t.address : undefined}};
+          askConfirm(p);
+        });
+      }
+      else if (cmd === 'buy' || cmd === 'sell'){
+        if (!w[1] || !w[2] || w.length > 3 || !amountOk(w[2]) || (cmd === 'buy' && amt(w[2]) === 'max')) return bot(cmd === 'buy' ? 'Use: buy ZEP 0.5 (the amount of the pair asset to spend)' : 'Use: sell ZEP 1000, or: sell ZEP max');
+        work = previewSwap(cmd, w[1], amt(w[2])).then(showSwap);
+      }
+      else if (cmd === 'swap'){
+        m = /^swap (\S+) (\S+) (?:to|for) (\S+)$/i.exec(text);
+        if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to ZEP, or: swap 1000 ZEP to HYPE');
+        var fromSym = m[2], toSym = m[3], selling = null;
+        // Decide the side: if the wallet holds the first asset as a Montra token and the second is its pair, it is a sell.
+        work = myWallet().then(function(j){
+          var held = null;
+          try { held = /^hype$/i.test(fromSym) ? null : findHeld(fromSym, j.tokens); } catch (e) { if (e.lines) throw e; }
+          var buyIt = function(){
+            if (amt(m[1]) === 'max') throw new Error('Give an amount to spend, for example: swap 1 ' + fromSym.toUpperCase() + ' to ' + toSym.toUpperCase());
+            return previewSwap('buy', toSym, m[1]).then(function(o){
+              if (o.j.quoteSymbol.toLowerCase() !== fromSym.toLowerCase()) throw new Error(o.t.symbol + ' trades against ' + o.j.quoteSymbol + ' on Montra, not ' + fromSym.toUpperCase() + '. Try: swap ' + m[1] + ' ' + o.j.quoteSymbol + ' to ' + o.t.symbol);
+              return o;
+            });
+          };
+          if (!held) return buyIt();
+          return previewSwap('sell', held.address, amt(m[1])).then(function(o){
+            if (o.j.quoteSymbol.toLowerCase() !== toSym.toLowerCase()) throw new Error(o.t.symbol + ' trades against ' + o.j.quoteSymbol + ' on Montra, not ' + toSym.toUpperCase() + '. Try: swap ' + m[1] + ' ' + o.t.symbol + ' to ' + o.j.quoteSymbol);
+            return o;
+          }, function(e){
+            // The first asset is held but is not itself a Montra launch (a pair asset such as KNTQ): treat it as a buy.
+            if (/no Montra pool/.test(e && e.message || '')) return buyIt();
+            throw e;
+          });
+        }).then(showSwap);
+      }
+      else return bot('Unknown command. Type help to see what works.');
+
+      if (work){ busy(true); Promise.resolve(work).catch(fail).then(function(){ busy(false); }); }
+    }
+    termForm.addEventListener('submit', function(e){ e.preventDefault(); var v = tIn.value; tIn.value = ''; run(v); });
+    document.querySelectorAll('[data-cmd]').forEach(function(b){ b.addEventListener('click', function(){ if (auth.user && !tBusy){ tIn.value = b.dataset.cmd; tIn.focus(); } }); });
+
+    var termOn = null;
+    paintTerm = function(){
+      var on = !!auth.user;
+      if (on === termOn) return;
+      termOn = on;
+      tIn.disabled = !on; tRun.hidden = !on; tSign.hidden = on;
+      tIn.placeholder = on ? 'Type a command, or help' : 'Sign in with X to use the terminal';
+      tBody.textContent = '';
+      bot(on ? 'Signed in as @' + auth.user.username + '. Type help to see the commands.' : 'Sign in with X to trade from your Montrabot wallet.');
+      if (on) myWallet().catch(function(){});   // makes sure the wallet exists before the first order
+    };
+    paintTerm();
+  }
 
   /* ---------- home: wireframe sphere ---------- */
   var c = $('orb');

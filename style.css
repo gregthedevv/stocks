@@ -515,3 +515,15 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .send select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;font-size:14px;outline:none;appearance:auto}
 .send select option{background:#0a1a17;color:var(--text)}
 .send select:disabled{opacity:.6}
+
+/* Terminal: live */
+#termBody{min-height:220px;max-height:52vh;overflow-y:auto;gap:6px}
+.term-body .bot.err{color:#ff8a8a;border-left-color:rgba(255,138,138,.5)}
+.term-body .bot a{color:var(--accent);text-decoration:underline}
+.term-yn{display:inline-flex;gap:8px;margin-left:8px;vertical-align:middle}
+.term-yn button{background:none;border:1px solid var(--line-strong);border-radius:8px;padding:3px 12px;color:var(--accent);font:inherit;cursor:pointer}
+.term-in .btn[hidden]{display:none}
+.term-in input:disabled{opacity:.7}
+.term-warn{margin:14px 0 22px}
+.cmds .plain b[data-cmd]{cursor:pointer}
+.cmds .fine{margin-top:14px}

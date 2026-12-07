@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Lexend:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
@@ -104,7 +104,7 @@
           <div><b>Launches list</b><span class="ok">Live, empty until the first launch</span></div>
           <div><b>Sign in with X</b><span class="ok">Live</span></div>
           <div><b>Wallet: address, balances, send HYPE and tokens</b><span class="ok">Live</span></div>
-          <div><b>Terminal</b><span class="warn">Not live yet</span></div>
+          <div><b>Terminal: buy, sell, send</b><span class="ok">Live</span></div>
         </div>
         <p>Parts marked <i>Not live yet</i> are described so you know what is coming. They do not work today, and nothing on those pages moves funds.</p>
       </section>
@@ -263,27 +263,33 @@ Trade on Montra: [link]</pre>
 
       <section id="wallet-doc">
         <h2>Wallet</h2>
-        <p>Each X account gets its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page shows your address, with a copy button, your HYPE balance and the tokens the wallet holds, and lets you send HYPE or any of those tokens to any Elysium address. A send has two steps, review then confirm, and cannot be undone. Every send needs a little HYPE in the wallet for the network fee. Token balances come from Montra and can lag a few moments behind the network. Still to come:</p>
+        <p>Each X account gets its own Montrabot wallet on Elysium. After you sign in with X, the Wallet page shows your address, with a copy button, your HYPE balance and the tokens the wallet holds, and lets you send HYPE or any of those tokens to any Elysium address. A send has two steps, review then confirm, and cannot be undone. Every send needs a little HYPE in the wallet for the network fee. Token balances come from Montra and can lag a few moments behind the network. Buying and selling happen in the <a href="#terminal-doc">Terminal</a>. Still to come:</p>
         <ul>
-          <li><b>Swaps</b> from the wallet.</li>
           <li><b>Activity:</b> each launch, swap and transfer.</li>
         </ul>
         <p>A Montrabot wallet is created and held for you by the service, so treat it like an exchange balance. Keep only what you plan to trade in it, and withdraw the rest to a wallet whose keys you hold.</p>
       </section>
 
       <section id="terminal-doc">
-        <h2>Terminal <span class="status">Not live yet</span></h2>
-        <p>The Terminal lets you swap and send tokens by typing what you want. Orders run from your Montrabot wallet and trade on Montra.</p>
+        <h2>Terminal</h2>
+        <p>The Terminal lets you buy, sell and send tokens by typing what you want. Orders run from your Montrabot wallet and trade through Montra's router on Elysium.</p>
         <div class="cmd-table">
-          <div><code>swap 1 HYPE to MONTRA</code><span>Trade one token for another.</span></div>
-          <div><code>send 250 MONTRA to 0x...</code><span>Transfer a token to any address.</span></div>
-          <div><code>balance</code><span>List what your wallet holds.</span></div>
-          <div><code>price MONTRA</code><span>Show price, market cap and 24h volume.</span></div>
+          <div><code>balance</code><span>List the HYPE and tokens your wallet holds.</span></div>
+          <div><code>address</code><span>Show your wallet address.</span></div>
+          <div><code>price ZEP</code><span>Show price, market cap and 24h volume.</span></div>
+          <div><code>buy ZEP 0.5</code><span>Buy a token, spending 0.5 of its pair asset (usually HYPE).</span></div>
+          <div><code>sell ZEP 1000</code><span>Sell a token you hold. <code>sell ZEP max</code> sells all of it.</span></div>
+          <div><code>swap 1 HYPE to ZEP</code><span>Another way to write a buy or a sell.</span></div>
+          <div><code>send 5 HYPE to 0x...</code><span>Transfer HYPE or a token to any Elysium address.</span></div>
         </div>
         <ul>
-          <li><b>Every order is confirmed.</b> The bot shows a quote and waits for your <b>yes</b> before it sends anything.</li>
-          <li><b>Transfers cannot be reversed.</b> Check the address before you confirm a send.</li>
-          <li><b>Fees apply.</b> Each swap pays the pool's fee and a little HYPE for gas.</li>
+          <li><b>Every order is confirmed.</b> The terminal shows a preview with a live quote and waits for your <b>yes</b> before it sends anything.</li>
+          <li><b>Tickers are not unique.</b> Anyone can launch a token with any ticker. The preview shows the token's name, address and market cap: check them, or use the token address instead of the ticker. If several tokens share a ticker, the terminal lists them and asks for the address.</li>
+          <li><b>Price protection.</b> An order is cancelled by the network if it would return over 3% less than the previewed quote. If the price moves before you confirm, you get a new quote to accept or decline.</li>
+          <li><b>A token trades against its own pair.</b> A token launched against HYPE is bought with HYPE and sold for HYPE. The terminal does not route between pairs.</li>
+          <li><b>Selling takes two transactions the first time.</b> The token is approved for Montra's router for exactly the amount sold, then swapped.</li>
+          <li><b>Orders cannot be reversed.</b> Check the address before you confirm a send.</li>
+          <li><b>Fees apply.</b> Each swap pays the pool's fee and a little HYPE for gas, so keep some HYPE in the wallet.</li>
         </ul>
       </section>
 
@@ -335,8 +341,8 @@ Trade on Montra: [link]</pre>
         <p>From Montra's public data. This site does not set or change any price.</p>
         <h3>Why is Launches empty?</h3>
         <p>It shows only tokens launched through Montrabot, and none exist yet.</p>
-        <h3>When do sign-in, the wallet and the terminal go live?</h3>
-        <p>No date is set. The <a href="#status">What is live</a> table is updated as each part opens.</p>
+        <h3>Are sign-in, the wallet and the terminal live?</h3>
+        <p>Yes. The <a href="#status">What is live</a> table lists what works today and what does not yet.</p>
       </section>
 
       <section id="glossary">
@@ -395,6 +401,6 @@ Trade on Montra: [link]</pre>
     </div>
   </div>
 </footer>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
