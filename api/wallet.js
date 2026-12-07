@@ -28,7 +28,10 @@ module.exports = async function handler(req, res){
       if (!wallet) wallet = await findWallet(externalId);
     }
     if (!wallet) return s.json(res, 502, { ready: true, error: 'The wallet could not be created right now. Please try again.' });
-    const got = await Promise.all([hypeBalance(wallet.address), w.tokenHoldings(wallet.address)]);
+    // Tokens this browser has just traded, to check on the network even if Montra does not list them yet.
+    let extra = [];
+    try { extra = (new URL(req.url, 'http://x').searchParams.get('extra') || '').split(',').filter(w.okAddress).slice(0, 20); } catch (e) {}
+    const got = await Promise.all([hypeBalance(wallet.address), w.tokenHoldings(wallet.address, extra)]);
     s.json(res, 200, { ready: true, address: wallet.address, network: 'Elysium', chain_id: w.CHAIN_ID, hype: got[0], tokens: got[1] });
   } catch (e) {
     s.json(res, 502, { ready: true, error: 'The wallet service did not answer. Please try again.' });

@@ -411,6 +411,11 @@
   function setCache(patch){ try { var c = getCache() || {}; for (var k in patch) c[k] = patch[k]; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
   function clearCache(){ try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
 
+  // Tokens this browser has just traded. The wallet checks them on the network even before Montra lists them.
+  function recentTokens(){ try { var r = JSON.parse(localStorage.getItem('mb_recent') || '[]'); return Array.isArray(r) ? r.filter(function(a){ return /^0x[0-9a-f]{40}$/.test(a); }).slice(0, 20) : []; } catch (e) { return []; } }
+  function rememberToken(a){ try { a = String(a).toLowerCase(); var r = recentTokens().filter(function(x){ return x !== a; }); r.unshift(a); localStorage.setItem('mb_recent', JSON.stringify(r.slice(0, 20))); } catch (e) {} }
+  function walletUrl(){ var r = recentTokens(); return '/api/wallet' + (r.length ? '?extra=' + r.join(',') : ''); }
+
   // Wallet page states: loading, signed out, wallet shown, or a message.
   var wCard = $('walletCard'), wMsg = $('walletMsg'), wLoad = $('walletLoad'), wSign = $('signin');
   function walletState(s, text){
@@ -468,7 +473,7 @@
   }
   function loadWallet(){
     if (!wCard) return;
-    fetch('/api/wallet', {credentials: 'same-origin'})
+    fetch(walletUrl(), {credentials: 'same-origin'})
       .then(function(r){ return r.json().then(function(j){ return {status: r.status, j: j}; }); })
       .then(function(x){
         var j = x.j;
@@ -583,7 +588,7 @@
         .then(function(r){ return r.json().then(function(j){ j._status = r.status; return j; }, function(){ return {_status: r.status, error: 'The server gave an unreadable answer.'}; }); });
     };
     var myWallet = function(){
-      return fetch('/api/wallet', {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+      return fetch(walletUrl(), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
         if (!j.address) throw new Error(j.error || 'Your wallet could not be loaded.');
         return j;
       });
@@ -647,6 +652,20 @@
       if (hits.length > 1){ var e = new Error('many'); e.q = q; e.head = 'Your wallet holds more than one ' + q.toUpperCase() + '. Pick the one you mean:'; e.choices = hits.map(function(t){ return {text: t.name + ' · ' + fmtAmt(t.balance) + ' · ' + t.address, address: t.address}; }); throw e; }
       return hits[0];
     };
+    // A token the wallet holds. If the ticker is not in the list yet (just bought, or just received),
+    // look the token up on Montra and ask the network for its balance.
+    var heldToken = function(q){
+      return myWallet().then(function(w){
+        try { return findHeld(q, w.tokens); }
+        catch (e){
+          if (e.choices) throw e;
+          return findMarket(q).then(function(t){
+            rememberToken(t.address);
+            return myWallet().then(function(w2){ return findHeld(t.address, w2.tokens); });
+          }, function(e2){ if (e2 && e2.choices) throw e2; throw e; }).catch(function(e3){ if (e3 && e3.choices) throw e3; throw e; });
+        }
+      });
+    };
     var lastCmd = '';
     var fail = function(e){
       if (e && e.choices){
@@ -680,7 +699,7 @@
     // The amount may be a plain number, "max", a dollar value ("$5") or, for sells, a share ("50%").
     function previewSwap(side, q, amount){
       var dollars = /^\$/.test(amount) ? Number(amount.slice(1)) : null, pct = /%$/.test(amount) ? Number(amount.slice(0, -1)) : null, hint = '';
-      var lookup = side === 'sell' ? myWallet().then(function(w){ return findHeld(q, w.tokens); }).then(function(h){
+      var lookup = side === 'sell' ? heldToken(q).then(function(h){
         if (pct != null){ amount = pct >= 100 ? 'max' : share(h.balance, pct); hint = pct + '% of your ' + h.symbol; }
         if (dollars != null){
           if (typeof h.usd !== 'number' || !(h.usd > 0)) throw new Error('There is no dollar price for ' + h.symbol + ' right now. Give the amount in tokens, or a share such as 50%.');
@@ -725,6 +744,7 @@
           return new Promise(function(r){ setTimeout(r, 3000); }).then(function(){ return placeSwap(o); });
         }
         if (!j.hash) return bad('The order did not go through.');
+        rememberToken(o.t.address);
         txLine('Order sent.', j.hash);
         return settle(j.hash, 'Done. ' + (j.side === 'buy' ? 'Bought about ' + fmtAmt(j.amountOut) + ' ' + o.t.symbol + ' for ' + fmtAmt(j.amountIn) + ' ' + j.quoteSymbol : 'Sold ' + fmtAmt(j.amountIn) + ' ' + o.t.symbol + ' for about ' + fmtAmt(j.amountOut) + ' ' + j.quoteSymbol) + '.',
           'The order failed on the network, most likely because the price moved. Nothing was traded, apart from the network fee.');
@@ -804,7 +824,7 @@
         if (!m || !amountOk(m[1])) return bot('Use: send 5 HYPE to 0x…');
         if (!isAddr(m[3])) return bad('Enter a valid address: 0x followed by 40 characters.');
         var hype = /^hype$/i.test(m[2]);
-        work = (hype ? Promise.resolve(null) : myWallet().then(function(j){ return findHeld(m[2], j.tokens); })).then(function(t){
+        work = (hype ? Promise.resolve(null) : heldToken(m[2])).then(function(t){
           var sym = t ? t.symbol : 'HYPE';
           var p = bot('Send ' + (amt(m[1]) === 'max' ? (t ? 'all your ' + sym : 'your whole HYPE balance, less the network fee,') : m[1] + ' ' + sym) + (t ? ' (' + t.address + ')' : '') + ' to ' + m[3] + '. This cannot be undone. Confirm?');
           pendingOrder = {kind: 'send', symbol: sym, body: {to: m[3], amount: amt(m[1]), token: t ? t.address : undefined}};
@@ -829,9 +849,7 @@
         if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to MONTRABOT, or: swap 1000 MONTRABOT to HYPE');
         var fromSym = m[2], toSym = m[3], selling = null;
         // Decide the side: if the wallet holds the first asset as a Montra token and the second is its pair, it is a sell.
-        work = myWallet().then(function(j){
-          var held = null;
-          try { held = /^hype$/i.test(fromSym) ? null : findHeld(fromSym, j.tokens); } catch (e) { if (e.choices) throw e; }
+        work = (/^hype$/i.test(fromSym) ? Promise.resolve(null) : heldToken(fromSym).catch(function(e){ if (e && e.choices) throw e; return null; })).then(function(held){
           var buyIt = function(){
             if (amt(m[1]) === 'max') throw new Error('Give an amount to spend, for example: swap 1 ' + fromSym.toUpperCase() + ' to ' + toSym.toUpperCase());
             return previewSwap('buy', toSym, m[1]).then(function(o){

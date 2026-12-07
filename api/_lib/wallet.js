@@ -74,11 +74,27 @@ function transferData(to, amount){ return '0xa9059cbb' + pad(to.slice(2)) + pad(
 // The assets Montra pairs against. A wallet may hold these without having traded on Montra.
 const PAIR_TOKENS = [['KNTQ','0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0'],['wQQQx','0x9039ebd84ee2a0e198eb265e692390762995872c'],['MONTRA','0x063f7cc5339f92a5fd7baf3d22233044fda1f327'],['wNVDAx','0x11265018bf2d5a99fb71efae73ad670203c1df44'],['wSPYx','0x437c847644ff22cbcf0ea56896aa25504aad93b4'],['EQTSLA','0x7559191f12413d122493fe43de6d0b4544c6579f'],['EQANT','0x529f5b123d6782f0a09f59587bc87d86adc65652'],['EQSPCX','0x8264c91cedfe6cc078116083d5a3e198c16b1898'],['ANT3L','0xc03449cd7633b2fbe33c3b9ab49e7420f32b0b83'],['NVDA3L','0xc4be5f25dfaa81ed188db01fee37e2ed4163c8d5']];
 const MONTRA_API = 'https://api.montramarkets.xyz';
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 // Tokens the wallet holds: launches it holds according to Montra, plus any pair assets found on the network.
 // Returns null when neither source answered.
-async function tokenHoldings(address){
-  const out = [], seen = {};
+// Reads a token's symbol or name from its contract. Returns '' when the contract does not answer with text.
+async function tokenText(token, selector){
+  try {
+    const hex = (await rpc('eth_call', [{ to: token, data: selector }, 'latest'])).replace(/^0x/, '');
+    if (hex.length < 128) return '';
+    const len = Number(BigInt('0x' + hex.slice(64, 128)));
+    if (!(len > 0) || len > 64) return '';
+    return Buffer.from(hex.slice(128, 128 + len * 2), 'hex').toString('utf8').replace(/[^\x20-\x7e]/g, '').trim();
+  } catch (e) { return ''; }
+}
+
+// Tokens the wallet holds. Montra's list says which launches to look at and what they are worth;
+// the balances themselves are read from the network, so a trade shows up straight away.
+// `extra` is a list of further token addresses to check (tokens just bought, which Montra may not list yet).
+// Returns null when neither source answered.
+async function tokenHoldings(address, extra){
+  const found = [], seen = {};
   let answered = false;
   try {
     const r = await fetch(MONTRA_API + '/api/wallets/' + address.toLowerCase() + '/holdings?limit=50');
@@ -86,26 +102,48 @@ async function tokenHoldings(address){
       const j = await r.json();
       answered = true;
       (Array.isArray(j.holdings) ? j.holdings : []).forEach(function(h){
-        if (!h || !okAddress(h.address) || !/^\d+$/.test(String(h.balance)) || BigInt(h.balance) === 0n) return;
+        if (!h || !okAddress(h.address) || !/^\d+$/.test(String(h.balance))) return;
         const a = h.address.toLowerCase();
         if (seen[a]) return;
         seen[a] = 1;
-        out.push({ address: a, symbol: String(h.symbol || '').slice(0, 24), name: String(h.name || '').slice(0, 60),
+        found.push({ address: a, symbol: String(h.symbol || '').slice(0, 24), name: String(h.name || '').slice(0, 60),
           image: typeof h.imageUrl === 'string' && /^https:\/\//.test(h.imageUrl) ? h.imageUrl.slice(0, 300) : null,
-          decimals: 18, balance: formatUnits(h.balance, 18, 6), usd: typeof h.valueUsd === 'number' && isFinite(h.valueUsd) ? h.valueUsd : null });
+          listed: BigInt(h.balance), listedUsd: typeof h.valueUsd === 'number' && isFinite(h.valueUsd) ? h.valueUsd : null });
       });
     }
   } catch (e) {}
-  await Promise.all(PAIR_TOKENS.map(async function(p){
-    if (seen[p[1]]) return;
-    try {
-      const bal = await tokenBalance(p[1], address);
-      answered = true;
-      if (bal === 0n) return;
-      const dec = await tokenDecimals(p[1]);
-      out.push({ address: p[1], symbol: p[0], name: p[0], image: null, decimals: dec, balance: formatUnits(bal, dec, 6), usd: null });
-    } catch (e) {}
+  PAIR_TOKENS.forEach(function(p){ if (!seen[p[1]]){ seen[p[1]] = 1; found.push({ address: p[1], symbol: p[0], name: p[0], image: null, pair: true }); } });
+  (Array.isArray(extra) ? extra : []).slice(0, 20).forEach(function(a){
+    if (!okAddress(a)) return;
+    a = a.toLowerCase();
+    if (a === ZERO_ADDRESS || seen[a]) return;
+    seen[a] = 1;
+    found.push({ address: a, symbol: '', name: '', image: null, lookup: true });
+  });
+
+  const out = [];
+  await Promise.all(found.map(async function(t){
+    let bal;
+    try { bal = await tokenBalance(t.address, address); answered = true; }
+    catch (e) {
+      // The network did not answer for this token: fall back to Montra's figure if there is one.
+      if (t.listed == null) return;
+      bal = t.listed;
+    }
+    if (bal === 0n) return;
+    let dec = 18;
+    if (t.pair || t.lookup){ try { dec = await tokenDecimals(t.address); } catch (e) { return; } }
+    if (t.lookup){
+      const got = await Promise.all([tokenText(t.address, '0x95d89b41'), tokenText(t.address, '0x06fdde03')]);
+      t.symbol = got[0].slice(0, 24); t.name = got[1].slice(0, 60);
+      if (!t.symbol) return;
+    }
+    // Montra's dollar value, scaled to the balance the network reports.
+    let usd = null;
+    if (t.listedUsd != null && t.listed > 0n) usd = t.listedUsd * Number(bal * 1000000n / t.listed) / 1e6;
+    out.push({ address: t.address, symbol: t.symbol, name: t.name, image: t.image, decimals: dec, balance: formatUnits(bal, dec, 6), usd: usd });
   }));
+  out.sort(function(x, y){ return (y.usd || 0) - (x.usd || 0) || (x.symbol < y.symbol ? -1 : 1); });
   return answered ? out : null;
 }
 
