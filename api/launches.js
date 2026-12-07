@@ -2,8 +2,8 @@
 const s = require('./_lib/session');
 const lim = require('./_lib/limits');
 
-// Launched before the list was kept.
-const EARLIER = ['0x129b809789c9f21a38585339477f040826b12534'];
+// Launched before the list was kept, and the project's own token (added by hand).
+const EARLIER = ['0x730dd210d90bfa8fb83c1215662ce6384e9ed12d', '0x129b809789c9f21a38585339477f040826b12534'];
 
 module.exports = async function handler(req, res){
   const seen = {}, tokens = [];
