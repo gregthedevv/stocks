@@ -3,6 +3,7 @@
 const s = require('../_lib/session');
 const w = require('../_lib/wallet');
 const L = require('../_lib/launch');
+const lim = require('../_lib/limits');
 
 const MAX_LAUNCH_FEE = 5n * 10n ** 16n;   // 0.05 HYPE
 function readBody(req){
@@ -44,6 +45,8 @@ module.exports = async function handler(req, res){
     const prep = await L.prepare(wallet, row, salt);
     const summary = { name: cmd.name, ticker: cmd.ticker, pair: row.pairSymbol, feePct: cmd.feePct, snipe: cmd.snipe, token: prep.token, launchFee: w.formatWei(row.launchFee) };
     if (prep.exists) return s.json(res, 200, Object.assign({ ok: true, status: 'live' }, summary));
+    if (await lim.count('launch', session.id) >= lim.LAUNCHES_PER_DAY)
+      return s.json(res, 429, { error: 'You have reached today\'s limit of ' + lim.LAUNCHES_PER_DAY + ' launches per account. Try again after 00:00 UTC.' });
     if (body.confirm !== true) return s.json(res, 200, Object.assign({ ok: true, preview: true }, summary));
 
     if (prep.busy) return s.json(res, 409, { error: 'An earlier transaction from your wallet is still confirming. Try again in a moment.' });
@@ -56,6 +59,7 @@ module.exports = async function handler(req, res){
     if (sent.rejected != null) return s.json(res, 400, { error: 'Montra did not accept this launch, so nothing was sent.' + (sent.rejected ? ' Network said: ' + sent.rejected : '') });
     if (sent.tooMuchGas) return s.json(res, 400, { error: 'This launch needs more gas than Montrabot allows. Nothing was sent.' });
     if (sent.sendFailed) return s.json(res, 502, { error: 'The launch could not be sent. Nothing was spent. Try again in a minute.' });
+    await lim.note('launch', session.id);
     if (sent.status === 'failed') return s.json(res, 200, Object.assign({ ok: false, status: 'failed', hash: sent.hash, error: 'The launch was sent but failed on the network. Only the gas was spent.' }, summary));
     s.json(res, 200, Object.assign({ ok: true, status: sent.status, hash: sent.hash }, summary));
   } catch (e) {

@@ -8,6 +8,7 @@ const s = require('../_lib/session');
 const w = require('../_lib/wallet');
 const x = require('../_lib/x');
 const L = require('../_lib/launch');
+const lim = require('../_lib/limits');
 
 const WINDOW_MIN = 20;           // how far back to look for mentions
 const MAX_REPLIES = 4;           // per pass
@@ -39,6 +40,11 @@ async function handle(m, dry, state){
   const salt = L.saltFor(m.id), prep = await L.prepare(wallet, row, salt), token = prep.token;
   // Already launched from this post (an earlier pass got as far as the launch but not the reply).
   if (prep.exists) return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token };
+  // Daily limits: per account, and for the bot as a whole.
+  if (await lim.count('launch', m.authorId) >= lim.LAUNCHES_PER_DAY)
+    return { say: 'You have reached today\'s limit of ' + lim.LAUNCHES_PER_DAY + ' launches per account. Try again after 00:00 UTC.' };
+  if (await lim.count('launch', 'bot') >= lim.BOT_LAUNCHES_PER_DAY)
+    return { say: 'Montrabot has reached today\'s launch capacity. Try again after 00:00 UTC.' };
   // Only one launch per pass, and none while this wallet has a transaction still confirming.
   if (state.launched || prep.busy) return { later: true };
 
@@ -57,6 +63,7 @@ async function handle(m, dry, state){
     state.notes.push('send failed for ' + m.id + ': ' + sent.why);
     return { say: 'I could not send the launch. Nothing was spent. Tag me again in a minute.' };
   }
+  await lim.note('launch', m.authorId); await lim.note('launch', 'bot');
   if (sent.status === 'live') return { say: liveText(cmd, token, row.pairSymbol, m.username), token: token, hash: sent.hash };
   if (sent.status === 'failed') return { say: 'The launch was sent but failed on the network. Only the gas was spent. Tag me again to retry.', hash: sent.hash };
   return { later: true, hash: sent.hash };   // not confirmed yet: the next pass finds the token and replies
@@ -94,7 +101,10 @@ module.exports = async function handler(req, res){
     if (act.later){ out.waiting++; if (act.hash) out.launched.push({ post: m.id, hash: act.hash, pending: true }); continue; }
     if (act.token && act.hash) out.launched.push({ post: m.id, token: act.token, hash: act.hash });
     if (dry){ state.notes.push(m.id + ' -> ' + act.say.split('\n')[0]); continue; }
-    try { await x.reply(bot, m.id, act.say); out.replied++; }
+    // Replies about something to fix are capped per account, so one account cannot run up the bot's X bill.
+    const fixIt = !act.token;
+    if (fixIt && await lim.count('reply', m.authorId) >= lim.REPLIES_PER_DAY){ out.quiet = (out.quiet || 0) + 1; continue; }
+    try { await x.reply(bot, m.id, act.say); out.replied++; if (fixIt) await lim.note('reply', m.authorId); }
     catch (e) { state.notes.push('reply failed for ' + m.id + ': ' + (e.status || '') + ' ' + (e.detail || '')); }
   }
   out.notes = state.notes;
