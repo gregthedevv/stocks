@@ -18,7 +18,8 @@ const sameKey = function(a, b){ const A = Buffer.from(String(a)), B = Buffer.fro
 // The reply for a finished launch. It carries the token's Montra link, which X bills at its higher rate for posts with a link.
 // Replies about something to fix stay free of links.
 function liveText(cmd, token, pairSymbol, username){
-  return '$' + cmd.ticker + ' is live on Elysium\n\nName: ' + cmd.name + '\nTicker: $' + cmd.ticker + '\nPair: ' + pairSymbol + '\nCA: ' + token
+  // X allows one cashtag per post: only the first line carries the $.
+  return '$' + cmd.ticker + ' is live on Elysium\n\nName: ' + String(cmd.name).replace(/\$/g, '') + '\nTicker: ' + cmd.ticker + '\nPair: ' + pairSymbol + '\nCA: ' + token
     + '\n\nTrade on Montra: https://montramarkets.xyz/token/' + token.toLowerCase()
     + '\nLaunched by ' + (/^[A-Za-z0-9_]{1,15}$/.test(username || '') ? '@' + username : 'the poster') + ' via Montrabot';
 }
