@@ -107,7 +107,16 @@ module.exports = async function handler(req, res){
     if (inNative) call.value = hex(amountIn);
     let gas;
     try { gas = BigInt(await w.rpc('eth_estimateGas', [call])) * 13n / 10n; }
-    catch (e) { return s.json(res, 400, { error: 'The network says this swap would fail, so nothing was traded. The price may have moved: try again.' }); }
+    catch (e) {
+      // Nothing was sent. Work out why, so the message says what actually went wrong.
+      const why = e.rpc || {};
+      const detail = [typeof why.message === 'string' ? why.message : '', typeof why.data === 'string' ? why.data.slice(0, 74) : ''].filter(Boolean).join(' ').slice(0, 220);
+      let loose = false;
+      try { await w.rpc('eth_estimateGas', [Object.assign({}, call, { data: w.swapData(pool, zeroForOne, amountIn, 1n, wallet.address, deadline) })]); loose = true; } catch (e2) {}
+      return s.json(res, 400, { error: (loose
+        ? 'Nothing was traded: right now this order would return over ' + Number(SLIPPAGE_BPS) / 100 + '% less than the quote. Try again, or use a smaller amount.'
+        : 'Nothing was traded: the network rejected this swap before it was sent.') + (detail ? ' Network said: ' + detail : ''), detail: detail, priceOnly: loose });
+    }
     if (gas > 3000000n) return s.json(res, 400, { error: 'This swap needs too much gas.' });
     if ((inNative ? amountIn : 0n) + gas * gasPrice > balance) return s.json(res, 400, { error: 'Not enough HYPE for the swap and its network fee.' });
     const hash = await w.signAndSend(wallet.id, Object.assign({ to: pool.router, value: inNative ? hex(amountIn) : '0x0', data: data, gas_limit: hex(gas) }, base));
