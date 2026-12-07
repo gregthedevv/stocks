@@ -430,8 +430,42 @@
     $('walletCopy').onclick = function(){
       var b = this; try { navigator.clipboard.writeText(w.address).then(function(){ b.classList.add('ok'); setTimeout(function(){ b.classList.remove('ok'); }, 1200); }, function(){}); } catch (e) {}
     };
+    drawTokens(w.tokens);
     walletState('card');
     return true;
+  }
+  // Shorten a balance for display: "12,206,365.54".
+  function fmtAmt(text){
+    var p = String(text).split('.'), whole = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','), frac = p[1] || '';
+    if (p[0].length > 4) frac = frac.slice(0, 2); else if (p[0] !== '0') frac = frac.slice(0, 4);
+    frac = frac.replace(/0+$/, '');
+    return whole + (frac ? '.' + frac : '');
+  }
+  function okToken(t){ return t && /^0x[0-9a-f]{40}$/.test(t.address || '') && typeof t.symbol === 'string' && /^\d+(\.\d+)?$/.test(t.balance || ''); }
+  function drawTokens(tokens){
+    var box = $('walletTokens'), sel = $('sendAsset');
+    if (!box) return;
+    var keep = sel.value;
+    box.textContent = '';
+    sel.textContent = '';
+    sel.appendChild(new Option('HYPE', ''));
+    if (!Array.isArray(tokens)){ box.appendChild(el('p', 'fine', tokens === null ? 'Tokens could not be loaded right now.' : 'Loading tokens\u2026')); return; }
+    tokens = tokens.filter(okToken);
+    if (!tokens.length){ box.appendChild(el('p', 'fine', 'No tokens in this wallet yet.')); return; }
+    tokens.forEach(function(t){
+      var row = el('div', 'w-tok'), badge = el('div', 'tok-badge'), name = el('div', 'w-tok-name'), amt = el('div', 'w-tok-amt'), sym = t.symbol || '?';
+      var img = PAIR_IMG[sym] && t.name === sym ? PAIR_IMG[sym] : (/^https:\/\//.test(t.image || '') ? t.image : null);
+      setBadge(badge, {s: sym, img: img});
+      name.appendChild(el('b', '', sym));
+      name.appendChild(el('span', '', t.name && t.name !== sym ? t.name : t.address.slice(0, 6) + '\u2026' + t.address.slice(-4)));
+      amt.appendChild(el('b', '', fmtAmt(t.balance)));
+      if (typeof t.usd === 'number') amt.appendChild(el('span', '', t.usd < 0.01 ? '< $0.01' : fmtVol(t.usd)));
+      row.appendChild(badge); row.appendChild(name); row.appendChild(amt);
+      box.appendChild(row);
+      sel.appendChild(new Option(sym + ' (' + fmtAmt(t.balance) + ')', t.address));
+    });
+    sel.value = keep;
+    if (sel.selectedIndex < 0) sel.value = '';
   }
   function loadWallet(){
     if (!wCard) return;
@@ -440,7 +474,7 @@
       .then(function(x){
         var j = x.j;
         if (x.status === 401){ auth.user = null; clearCache(); paintAuth(); walletState('out'); return; }
-        if (j.address && auth.user && showWallet(j, auth.user.username)){ setCache({wallet: {address: j.address, hype: j.hype}}); return; }
+        if (j.address && auth.user && showWallet(j, auth.user.username)){ setCache({wallet: {address: j.address, hype: j.hype, tokens: j.tokens || null}}); return; }
         if (!wCard.hidden) return;   // a cached wallet is already on screen: keep it
         walletState('msg', j.error || (j.ready === false ? 'You are signed in. Montrabot wallets are not connected yet.' : 'Your wallet could not be loaded.'));
       })
@@ -450,11 +484,11 @@
   // Wallet page: send HYPE to another address. Two steps: review, then confirm.
   var sForm = $('sendForm');
   if (sForm){
-    var sTo = $('sendTo'), sAmt = $('sendAmt'), sNote = $('sendNote'), sGo = $('sendGo'), sBack = $('sendBack'), sStep = 'edit';
+    var sTo = $('sendTo'), sAmt = $('sendAmt'), sAsset = $('sendAsset'), sNote = $('sendNote'), sGo = $('sendGo'), sBack = $('sendBack'), sStep = 'edit';
     var note = function(kind, text){ sNote.hidden = !text; sNote.className = 'send-note' + (kind ? ' ' + kind : ''); sNote.textContent = text || ''; };
     var step = function(s){
       sStep = s;
-      sTo.disabled = sAmt.disabled = $('sendMax').disabled = s !== 'edit';
+      sTo.disabled = sAmt.disabled = sAsset.disabled = $('sendMax').disabled = s !== 'edit';
       sGo.disabled = s === 'busy';
       sGo.textContent = s === 'edit' ? 'Review' : s === 'busy' ? 'Sending…' : 'Confirm and send';
       sBack.hidden = s !== 'confirm';
@@ -464,22 +498,23 @@
     sForm.addEventListener('submit', function(e){
       e.preventDefault();
       if (sStep === 'busy') return;
-      var to = sTo.value.trim(), amt = sAmt.value.trim().replace(',', '.');
+      var to = sTo.value.trim(), amt = sAmt.value.trim().replace(',', '.'), token = sAsset.value;
+      var sym = token ? sAsset.options[sAsset.selectedIndex].text.replace(/ \(.*$/, '') : 'HYPE';
       if (sStep === 'edit'){
         if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return note('err', 'Enter a valid address: 0x followed by 40 characters.');
-        if (amt !== 'max' && !(/^\d+(\.\d{1,18})?$/.test(amt) && Number(amt) > 0)) return note('err', 'Enter an amount of HYPE greater than zero.');
+        if (amt !== 'max' && !(/^\d+(\.\d{1,18})?$/.test(amt) && Number(amt) > 0)) return note('err', 'Enter an amount greater than zero.');
         step('confirm');
-        return note('', 'Send ' + (amt === 'max' ? 'your whole HYPE balance, less the network fee,' : amt + ' HYPE') + ' to ' + to + '? This cannot be undone.');
+        return note('', 'Send ' + (amt !== 'max' ? amt + ' ' + sym : token ? 'all your ' + sym : 'your whole HYPE balance, less the network fee,') + ' to ' + to + '? This cannot be undone.');
       }
       step('busy'); note('', 'Sending…');
-      fetch('/api/wallet/send', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: to, amount: amt})})
+      fetch('/api/wallet/send', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({to: to, amount: amt, token: token || undefined})})
         .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, status: r.status, j: j}; }); })
         .then(function(x){
           step('edit');
           if (x.status === 401){ clearCache(); paintSignedOut(); return; }
           if (!x.ok || !x.j.hash) return note('err', x.j.error || 'The transfer did not go through.');
           sTo.value = ''; sAmt.value = '';
-          note('ok', 'Sent ' + x.j.amount + ' HYPE. Transaction ' + x.j.hash + '. Your balance updates once the network confirms it.');
+          note('ok', 'Sent ' + x.j.amount + ' ' + sym + '. Transaction ' + x.j.hash + '. Your balance updates once the network confirms it.');
           setTimeout(loadWallet, 4000);
         })
         .catch(function(){ step('edit'); note('err', 'No answer from the server. Check your balance before trying again, because the transfer may have gone through.'); });

@@ -498,3 +498,20 @@ h1{font-family:"Bricolage Grotesque","Lexend",ui-sans-serif,system-ui,sans-serif
 .send-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .send-actions .btn[hidden]{display:none}
 .send-actions .btn:disabled{opacity:.55;cursor:default}
+
+/* Wallet: token list */
+.w-tokens{border-top:1px solid var(--line);padding:16px 0 6px}
+.w-tokens h3{font-size:15px;font-weight:600;margin:0 0 8px}
+.w-tokens .fine{margin:0 0 8px}
+.w-tok{display:flex;align-items:center;gap:12px;padding:9px 0}
+.w-tok .tok-badge{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#50d2c1) 22%,transparent);color:var(--c,#50d2c1);font-size:9px}
+.w-tok .tok-badge b{font-weight:600}
+.w-tok-name{min-width:0;flex:1}
+.w-tok-name b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-tok-name span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-tok-amt{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.w-tok-amt b{display:block;font-weight:400;font-size:14px}
+.w-tok-amt span{display:block;color:var(--muted);font-size:12px}
+.send select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;font-size:14px;outline:none;appearance:auto}
+.send select option{background:#0a1a17;color:var(--text)}
+.send select:disabled{opacity:.6}

@@ -28,7 +28,8 @@ module.exports = async function handler(req, res){
       if (!wallet) wallet = await findWallet(externalId);
     }
     if (!wallet) return s.json(res, 502, { ready: true, error: 'The wallet could not be created right now. Please try again.' });
-    s.json(res, 200, { ready: true, address: wallet.address, network: 'Elysium', chain_id: w.CHAIN_ID, hype: await hypeBalance(wallet.address) });
+    const got = await Promise.all([hypeBalance(wallet.address), w.tokenHoldings(wallet.address)]);
+    s.json(res, 200, { ready: true, address: wallet.address, network: 'Elysium', chain_id: w.CHAIN_ID, hype: got[0], tokens: got[1] });
   } catch (e) {
     s.json(res, 502, { ready: true, error: 'The wallet service did not answer. Please try again.' });
   }

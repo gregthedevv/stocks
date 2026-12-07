@@ -1,4 +1,4 @@
-// Sends HYPE from the signed-in person's Montrabot wallet to another address on Elysium.
+// Sends HYPE, or a token the wallet holds, from the signed-in person's Montrabot wallet to another address on Elysium.
 // The transaction is signed by Privy, the wallet provider that holds the key, then broadcast to Elysium by this function.
 const s = require('../_lib/session');
 const w = require('../_lib/wallet');
@@ -31,12 +31,14 @@ module.exports = async function handler(req, res){
 
   const body = await readBody(req);
   const to = body && body.to, max = body && body.amount === 'max';
+  const token = body && body.token ? String(body.token).toLowerCase() : null;   // empty means HYPE
   if (!w.okAddress(to)) return s.json(res, 400, { error: 'Enter a valid address: 0x followed by 40 characters.' });
   if (/^0x0{40}$/.test(to)) return s.json(res, 400, { error: 'That is the zero address. Funds sent there are lost.' });
-  let value = max ? null : w.parseHype(body && body.amount);
-  if (!max && value == null) return s.json(res, 400, { error: 'Enter an amount of HYPE greater than zero.' });
+  if (token && (!w.okAddress(token) || /^0x0{40}$/.test(token))) return s.json(res, 400, { error: 'Unknown token.' });
+  if (token && token === to.toLowerCase()) return s.json(res, 400, { error: 'That is the token\'s own contract address. Tokens sent there are lost.' });
+  if (!max && (typeof body.amount !== 'string' || !/^\d+(\.\d+)?$/.test(body.amount))) return s.json(res, 400, { error: 'Enter an amount greater than zero.' });
 
-  let wallet, balance, nonce, gasPrice, gasLimit;
+  let wallet, balance, nonce, gasPrice, gasLimit, value, tx, sent, decimals = 18;
   try {
     wallet = await w.findWallet(externalId);
     if (!wallet) return s.json(res, 404, { error: 'No wallet yet. Open the Wallet page first.' });
@@ -48,25 +50,51 @@ module.exports = async function handler(req, res){
     ]);
     balance = BigInt(got[0]); nonce = BigInt(got[1]);
     gasPrice = BigInt(got[2]) * 12n / 10n + 1n;   // a little above the current price so it confirms
-    try { gasLimit = BigInt(await w.rpc('eth_estimateGas', [{ from: wallet.address, to: to, value: '0x1' }])) * 12n / 10n; }
-    catch (e) { gasLimit = 21000n; }
-    if (gasLimit < 21000n) gasLimit = 21000n;
-    if (gasLimit > 500000n) return s.json(res, 400, { error: 'That address needs too much gas to receive HYPE.' });
   } catch (e) {
     return s.json(res, 502, { error: 'The network did not answer. Nothing was sent. Please try again.' });
   }
 
-  // Keep twice the estimated fee aside, so the send cannot fail for lack of gas.
-  const reserve = gasLimit * gasPrice * 2n;
-  if (max) value = balance - reserve;
-  if (value == null || value <= 0n || value + reserve > balance)
-    return s.json(res, 400, { error: 'Not enough HYPE. You can send up to ' + (balance > reserve ? w.formatWei(balance - reserve) : '0') + ' HYPE after the network fee.' });
+  if (token){
+    // A token transfer: the amount comes out of the token balance, the fee out of HYPE.
+    let held;
+    try {
+      const code = await w.rpc('eth_getCode', [token, 'latest']);
+      if (code === '0x') return s.json(res, 400, { error: 'That address is not a token on Elysium.' });
+      const got = await Promise.all([w.tokenBalance(token, wallet.address), w.tokenDecimals(token)]);
+      held = got[0]; decimals = got[1];
+    } catch (e) {
+      return s.json(res, 400, { error: 'That token could not be read on Elysium. Nothing was sent.' });
+    }
+    sent = max ? held : w.parseUnits(body.amount, decimals);
+    if (sent == null || sent <= 0n) return s.json(res, 400, { error: max ? 'You do not hold any of this token.' : 'Enter an amount greater than zero, with at most ' + decimals + ' decimals.' });
+    if (sent > held) return s.json(res, 400, { error: 'Not enough of this token. You hold ' + w.formatUnits(held, decimals, 6) + '.' });
+    const data = w.transferData(to, sent);
+    try { gasLimit = BigInt(await w.rpc('eth_estimateGas', [{ from: wallet.address, to: token, data: data }])) * 13n / 10n; }
+    catch (e) { return s.json(res, 400, { error: 'The network says this transfer would fail, so nothing was sent. The token may not allow transfers right now.' }); }
+    if (gasLimit > 1000000n) return s.json(res, 400, { error: 'This token needs too much gas to transfer.' });
+    if (gasLimit * gasPrice * 2n > balance) return s.json(res, 400, { error: 'Not enough HYPE for the network fee. Add a little HYPE to this wallet first.' });
+    value = 0n;
+    tx = { to: token, value: '0x0', data: data };
+  } else {
+    try { gasLimit = BigInt(await w.rpc('eth_estimateGas', [{ from: wallet.address, to: to, value: '0x1' }])) * 12n / 10n; }
+    catch (e) { gasLimit = 21000n; }
+    if (gasLimit < 21000n) gasLimit = 21000n;
+    if (gasLimit > 500000n) return s.json(res, 400, { error: 'That address needs too much gas to receive HYPE.' });
+    // Keep twice the estimated fee aside, so the send cannot fail for lack of gas.
+    const reserve = gasLimit * gasPrice * 2n;
+    value = max ? balance - reserve : w.parseHype(body.amount);
+    if (value == null || value <= 0n || value + reserve > balance)
+      return s.json(res, 400, { error: 'Not enough HYPE. You can send up to ' + (balance > reserve ? w.formatWei(balance - reserve) : '0') + ' HYPE after the network fee.' });
+    sent = value;
+    tx = { to: to, value: hex(value) };
+  }
+  tx.chain_id = w.CHAIN_ID; tx.nonce = Number(nonce); tx.gas_limit = hex(gasLimit); tx.gas_price = hex(gasPrice); tx.type = 0;
 
   let signed;
   try {
     const r = await w.privy('/v1/wallets/' + encodeURIComponent(wallet.id) + '/rpc', { body: {
       method: 'eth_signTransaction',
-      params: { transaction: { to: to, value: hex(value), chain_id: w.CHAIN_ID, nonce: Number(nonce), gas_limit: hex(gasLimit), gas_price: hex(gasPrice), type: 0 } }
+      params: { transaction: tx }
     } });
     const j = await r.json().catch(function(){ return {}; });
     signed = r.ok && j.data && j.data.signed_transaction;
@@ -78,7 +106,7 @@ module.exports = async function handler(req, res){
 
   try {
     const hash = await w.rpc('eth_sendRawTransaction', [signed]);
-    s.json(res, 200, { ok: true, hash: hash, to: to, amount: w.formatWei(value), from: wallet.address });
+    s.json(res, 200, { ok: true, hash: hash, to: to, token: token, amount: w.formatUnits(sent, decimals, 6), from: wallet.address });
   } catch (e) {
     const why = e.rpc && typeof e.rpc.message === 'string' ? e.rpc.message.slice(0, 140) : '';
     s.json(res, 502, { error: 'The network did not accept the transfer' + (why ? ' (' + why + ')' : '') + '. Check your balance before trying again.' });
