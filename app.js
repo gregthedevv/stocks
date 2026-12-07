@@ -564,7 +564,19 @@
     var short = function(a){ return a.slice(0, 6) + '…' + a.slice(-4); };
     var say = function(cls, text){ var p = el('p', cls, text); tBody.appendChild(p); tBody.scrollTop = tBody.scrollHeight; return p; };
     var bot = function(text){ return say('bot', text); };
-    var bad = function(text){ return say('bot err', text); };
+    // The last command that ended in an error, so "try again" can repeat it.
+    var baseCmd = '', failedCmd = '';
+    var bad = function(text, noRetry){
+      var p = say('bot err', text);
+      if (noRetry || !baseCmd) return p;
+      failedCmd = baseCmd;
+      tBody.querySelectorAll('.term-retry').forEach(function(n){ n.remove(); });
+      var b = el('button', 'term-pick term-retry', 'try again');
+      b.type = 'button';
+      b.onclick = function(){ if (!tBusy) run('try again'); };
+      p.appendChild(document.createTextNode(' ')); p.appendChild(b);
+      return p;
+    };
     var busy = function(on){ tBusy = on; tIn.disabled = on || !auth.user; tRun.disabled = on; if (!on && auth.user) tIn.focus(); };
     var post = function(path, body){
       return fetch(path, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
@@ -639,7 +651,7 @@
     var fail = function(e){
       if (e && e.choices){
         var cmdText = lastCmd, at = cmdText.toLowerCase().lastIndexOf(e.q.toLowerCase());
-        bad(e.head);
+        bad(e.head, true);
         return e.choices.forEach(function(c){
           var p = bot(c.text + ' '), b = el('button', 'term-pick', 'Use this');
           b.type = 'button';
@@ -655,7 +667,7 @@
     var HELP = ['balance · what your wallet holds', 'address · your wallet address', 'price ZEP · price, market cap and volume',
       'buy ZEP 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell ZEP 1000 · sell part of a token you hold', 'sell all ZEP · sell your whole balance of a token',
       'swap 1 HYPE to ZEP · same as buy; swap 1000 ZEP to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 ZEP to 0x…',
-      'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
+      'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
     function previewSwap(side, q, amount){
       var lookup = side === 'sell' ? myWallet().then(function(w){ return findHeld(q, w.tokens); }).then(function(h){ return {address: h.address, symbol: h.symbol, name: h.name}; })
@@ -679,7 +691,7 @@
     }
     function placeSwap(o){
       return post('/api/wallet/swap', o.body).then(function(j){
-        if (j._status === 409 && j.preview){ bad(j.error); showSwap({t: o.t, j: j, max: o.max}); return; }
+        if (j._status === 409 && j.preview){ bad(j.error, true); showSwap({t: o.t, j: j, max: o.max}); return; }
         if (j.error) return bad(j.error);
         if (j.waiting){
           if (j.approving) bot('Approving ' + (o.body.side === 'sell' ? o.t.symbol : 'the pair asset') + ' for Montra first…');
@@ -697,6 +709,14 @@
       text = String(text).trim().replace(/\s+/g, ' ');
       if (!text || tBusy) return;
       say('me', text);
+      tBody.querySelectorAll('.term-retry').forEach(function(n){ n.remove(); });
+      if (/^(try again|retry|again)$/i.test(text)){
+        if (!failedCmd) return bot('Nothing to try again.');
+        var again = failedCmd; failedCmd = '';
+        pendingOrder = null;
+        return run(again);
+      }
+      if (!/^(yes|y|confirm|no|n|cancel)$/i.test(text)){ baseCmd = text; failedCmd = ''; }
       lastCmd = text;
       var w = text.split(' '), cmd = w[0].toLowerCase(), work = null, m;
       var order = pendingOrder; pendingOrder = null;
