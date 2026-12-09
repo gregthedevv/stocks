@@ -1024,9 +1024,9 @@
     var amountOk = function(v){ return /^(max|all)$/i.test(v) || (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0); };
     var amt = function(v){ return /^(max|all)$/i.test(v) ? 'max' : v; };
 
-    var HELP = ['balance · what your wallet holds', 'portfolio · your holdings in dollars, largest first', 'deposit · your address and how to fund the wallet', 'price MONTRABOT · price, market cap and volume',
-      'buy MONTRABOT 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell MONTRABOT 1000 · sell part of a token you hold', 'buy MONTRABOT $5 · spend about $5 worth of the pair asset', 'sell 50% MONTRABOT · sell a share of a token you hold', 'sell all MONTRABOT · sell your whole balance of a token',
-      'swap 1 HYPE to MONTRABOT · same as buy; swap 1000 MONTRABOT to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 MONTRABOT to 0x…',
+    var HELP = ['balance · what your wallet holds', 'portfolio · your holdings in dollars, largest first', 'deposit · your address and how to fund the wallet', 'price TICKER · price, market cap and volume',
+      'buy TICKER 0.5 · spend 0.5 of the token\'s pair asset (usually HYPE)', 'sell TICKER 1000 · sell part of a token you hold', 'buy TICKER $5 · spend about $5 worth of the pair asset', 'sell 50% TICKER · sell a share of a token you hold', 'sell all TICKER · sell your whole balance of a token',
+      'swap 1 HYPE to TICKER · same as buy; swap 1000 TICKER to HYPE sells', 'send 5 HYPE to 0x… · works for tokens too: send 100 TICKER to 0x…',
       'launch name: My Token ticker: TKN \u00b7 launch a token from your wallet (asks for an image)', 'history \u00b7 your wallet\'s recent activity', 'try again \u00b7 repeat the last command that failed', 'A token address works anywhere a ticker does. Every order shows a preview first and only runs after you answer yes.'];
 
     // Trim a number to at most 6 decimals, as plain text.
@@ -1227,7 +1227,7 @@
         (j.tokens || []).filter(okToken).forEach(function(t){ bot(fmtAmt(t.balance) + ' ' + t.symbol + (typeof t.usd === 'number' ? ' · ' + (t.usd < 0.01 ? '< $0.01' : fmtVol(t.usd)) : '')); });
       });
       else if (cmd === 'price'){
-        if (!w[1]) return bot('Use: price MONTRABOT');
+        if (!w[1]) return bot('Use: price TICKER');
         work = findMarket(w[1]).then(function(t){ var n = norm(t); bot(n.s + (n.n ? ' (' + n.n + ')' : '') + ' · ' + fmtPx(n.px) + ' · 24h ' + fmtPct(n.chg) + ' · market cap ' + fmtVol(n.mc) + ' · 24h volume ' + fmtVol(n.vol)); bot(t.address); });
       }
       else if (cmd === 'send'){
@@ -1243,7 +1243,7 @@
         });
       }
       else if (cmd === 'buy' || cmd === 'sell'){
-        // The amount and the token may come in either order: "sell all MONTRABOT", "sell 50% MONTRABOT", "buy $5 MONTRABOT".
+        // The amount and the token may come in either order: "sell all TICKER", "sell 50% TICKER", "buy $5 TICKER".
         var isAmt = function(v){ return /^(all|max)$/i.test(v || '') || /^\$?\d+(\.\d+)?%?$/.test(v || ''); };
         if (cmd === 'sell' && /^(all|max)$/i.test(w[1] || '') && /^tokens?$/i.test(w[2] || '') && w[3]) w.splice(2, 1);
         if (w.length === 3 && isAmt(w[1]) && !isAmt(w[2])) w = [w[0], w[2], w[1]];
@@ -1252,12 +1252,12 @@
           : /^\$\d+(\.\d+)?$/.test(raw) ? val > 0
           : /^\d+(\.\d+)?%$/.test(raw) ? cmd === 'sell' && val > 0 && val <= 100
           : /^\d+(\.\d+)?$/.test(raw) && val > 0;
-        if (!w[1] || w.length !== 3 || !okForm) return bot(cmd === 'buy' ? 'Use: buy MONTRABOT 0.5 (the amount of the pair asset to spend), or: buy MONTRABOT $5' : 'Use: sell MONTRABOT 1000, sell 50% MONTRABOT, or: sell all MONTRABOT');
+        if (!w[1] || w.length !== 3 || !okForm) return bot(cmd === 'buy' ? 'Use: buy TICKER 0.5 (the amount of the pair asset to spend), or: buy TICKER $5' : 'Use: sell TICKER 1000, sell 50% TICKER, or: sell all TICKER');
         work = previewSwap(cmd, w[1], amt(raw)).then(showSwap);
       }
       else if (cmd === 'swap'){
         m = /^swap (\S+) (\S+) (?:to|for) (\S+)$/i.exec(text);
-        if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to MONTRABOT, or: swap 1000 MONTRABOT to HYPE');
+        if (!m || !amountOk(m[1])) return bot('Use: swap 1 HYPE to TICKER, or: swap 1000 TICKER to HYPE');
         var fromSym = m[2], toSym = m[3], selling = null;
         // Decide the side: if the wallet holds the first asset as a Montra token and the second is its pair, it is a sell.
         work = (/^hype$/i.test(fromSym) ? Promise.resolve(null) : heldToken(fromSym).catch(function(e){ if (e && e.choices) throw e; return null; })).then(function(held){
