@@ -77,6 +77,8 @@ module.exports = async function handler(req, res){
   const key = q.get('key') || req.headers['x-bot-key'] || '';
   if (!process.env.BOT_KEY || process.env.BOT_KEY.length < 16) return s.json(res, 503, { error: 'BOT_KEY is not set (at least 16 characters).' });
   if (!sameKey(key, process.env.BOT_KEY)) return s.json(res, 401, { error: 'Wrong key.' });
+  // The launch bot is switched off. Set BOT_ON=1 in the environment to run it again.
+  if (process.env.BOT_ON !== '1') return s.json(res, 200, { ok: true, off: true, note: 'The launch bot is switched off. Nothing was read or posted.' });
   if (!x.ready()) return s.json(res, 503, { error: 'The bot\'s X keys are not set.' });
   if (!w.privyReady()) return s.json(res, 503, { error: 'Wallets are not connected.' });
 
